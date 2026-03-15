@@ -1,0 +1,20 @@
+# Configuración por defecto del experimento
+# ==========================================
+# Modifica estos valores para cada experimento.
+
+simulation:
+  steps: 200          # Número de pasos de tiempo
+  seed: 42            # Semilla aleatoria (reproducibilidad)
+  runs: 10            # Número de réplicas independientes
+
+agents:
+  count: 100          # Número de agentes iniciales
+
+environment:
+  width: 50           # Ancho del espacio de simulación
+  height: 50          # Alto del espacio de simulación
+
+output:
+  save_data: true
+  data_path: "experiments/results/default/"
+  figures_path: "results/figures/"
