@@ -1,7 +1,7 @@
 """
 LGG-ABM — Entry Point
 =====================
-Resuelve el sistema de 8 ODEs del modelo LGG-ABM y genera gráficas.
+Resuelve el sistema de 8 ODEs del modelo LGG-ABM v2.0 y genera gráficas.
 
 Usage:
     python src/main.py                                    # parámetros por defecto
@@ -35,11 +35,11 @@ def build_c28_protocol(
     start_day: float = 0.0,
 ) -> list[tuple[float, float]]:
     """
-    Protocolo C28 estándar (Valero 2024): ciclos de 28 días con TMZ
-    los días 1–5. Es el protokolo de referencia usado en el paper.
+    Protocolo C28 estándar (Delobel et al. 2023): ciclos de 28 días con TMZ
+    los días 1–5. Es el protocolo de referencia del paper.
 
     Dosificación: saltos instantáneos E(t_i) = E(t_i⁻) + E_0.
-    (Valero 2024, Ec. 8-13)
+    (Delobel et al. 2023)
 
     Parameters
     ----------
@@ -68,7 +68,7 @@ def build_id_protocol(
     start_day: float = 0.0,
 ) -> list[tuple[float, float]]:
     """
-    Protocolo ID (Individual Dose) — Valero 2024, Fig. 2.
+    Protocolo ID (Individual Dose) — Delobel et al. (2023).
     Dosis individuales espaciadas uniformemente cada `interval_days` días.
 
     Los protocolos ID14 e ID21 mostraron el mejor balance entre
@@ -102,16 +102,17 @@ def run_simulation(
     """
     Resuelve el sistema ODE con integración por tramos y saltos discretos.
 
-    Implementa exactamente las Ec. (8)-(13) de Valero 2024:
+    Implementa los saltos de dosis de Delobel et al. (2023):
     - Entre dosis: integración continua con decaimiento E(t) = E_prev·e^(-λ·Δt)
     - En cada dosis: salto instantáneo E(t_i) = E(t_i⁻) + E_0
 
-    Usa solver Radau (implícito, orden 5) por stiffness de f(E).
+    Usa solver BDF (implícito, multistep) por stiffness extremo del sistema
+    (ratio escala temporal ~10 000:1). Radau también es válido.
 
     Parameters
     ----------
     params   : parámetros del modelo
-    y0       : condiciones iniciales [V_S, V_D, V_PI, V_P, V_R, I, M, E]
+    y0       : condiciones iniciales [v_S, v_D, v_PI, v_P, v_R, I, M, E]
     t_end    : tiempo final de simulación [días]
     protocol : lista de dosis [(t_i, E_0)] — None para simulación sin TMZ
 
@@ -119,7 +120,7 @@ def run_simulation(
     -------
     Diccionario con 't' (array), 'y' (array 8×N), 'names', 'dose_times'.
     """
-    print(f"Simulando {t_end} días (saltos discretos de TMZ, solver Radau)...")
+    print(f"Simulando {t_end} días (saltos discretos de TMZ, solver BDF)...")
 
     # Construir lista de tiempos de corte: dosis + tiempo final
     dose_times: list[tuple[float, float]] = sorted(protocol) if protocol else []
@@ -148,7 +149,7 @@ def run_simulation(
             fun=lambda t, y: lgg_abm_ode(t, y, params),
             t_span=(t_current, t_next),
             y0=y_current,
-            method="Radau",
+            method="BDF",
             rtol=1e-8,
             atol=1e-10,
             dense_output=True,
@@ -166,7 +167,7 @@ def run_simulation(
         y_all.append(sol.sol(t_segment))
         total_steps += len(sol.t)
 
-        # ── Aplicar salto de dosis si corresponde (Ec. 13) ───────────
+        # ── Aplicar salto de dosis si corresponde (Delobel et al. 2023) ──
         if t_next in dose_lookup:
             y_current = sol.sol(t_next).copy()
             E_0 = dose_lookup[t_next]
@@ -197,7 +198,7 @@ def run_simulation(
 def plot_results(
     result: dict,
     save_path: str | None = None,
-    title: str = "LGG-ABM: Dinámica del Sistema Compartimental",
+    title: str = "LGG-ABM v2.0: Dinámica del Sistema Compartimental",
 ) -> None:
     """Genera un panel de 8 subplots, uno por variable de estado."""
     try:
@@ -253,7 +254,7 @@ def plot_results(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="LGG-ABM: Simulación del sistema compartimental tumor–TMZ–inmunidad"
+        description="LGG-ABM v2.0: Simulación del sistema compartimental tumor–TMZ–inmunidad"
     )
     parser.add_argument("--t_end",    type=float, default=300.0,
                         help="Tiempo final de simulación en días (default: 300)")
@@ -313,7 +314,7 @@ def main() -> None:
     plot_results(
         result,
         save_path=args.save,
-        title=f"LGG-ABM — Protocolo {proto_label} │ "
+        title=f"LGG-ABM v2.0 — Protocolo {proto_label} │ "
               f"{args.t_end:.0f} días",
     )
 
