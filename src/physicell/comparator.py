@@ -76,6 +76,20 @@ def compare_ode_physicell(
     vR_frac = vR / np.maximum(vT_ode, 1e-10)               # fracción resistente
 
     # ── Datos PhysiCell ───────────────────────────────────────────────────
+    required_cols = {"time_days", "n_total_tumor", "n_resistant", "n_immune"}
+    if pc_df.empty or not required_cols.issubset(pc_df.columns):
+        print(f"  [{patient_label}] Sin datos PhysiCell válidos — omitiendo comparación.")
+        return {
+            "patient_label":   patient_label,
+            "rmse_tumor":      float("nan"),
+            "rmse_resistant":  float("nan"),
+            "rmse_immune":     float("nan"),
+            "rmse_mean":       float("nan"),
+            "convergence":     "no_data",
+            "has_physicell":   False,
+            "min_tumor_ode":   float(np.min(vT_ode)),
+            "min_tumor_pc":    float("nan"),
+        }
     t_pc       = pc_df["time_days"].values
     N_tumor    = pc_df["n_total_tumor"].values.astype(float)
     N_res      = pc_df["n_resistant"].values.astype(float)

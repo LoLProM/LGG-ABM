@@ -28,7 +28,7 @@ import pandas as pd
 
 PHYSICELL_ROOT = Path(__file__).parent.parent.parent.parent / "PhysiCell"
 LGG_TMZ_PROJECT = PHYSICELL_ROOT / "user_projects" / "lgg_tmz"
-EXECUTABLE_NAME = "project"
+EXECUTABLE_NAME = "lgg_tmz"
 
 
 # ── Compilación ───────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ def compile_lgg_tmz(physicell_dir: Path | None = None, force: bool = False) -> b
     -------
     True si exitoso, False si falló.
     """
-    pdir = Path(physicell_dir) if physicell_dir else PHYSICELL_ROOT
+    pdir = Path(physicell_dir) if physicell_dir else LGG_TMZ_PROJECT
     executable = pdir / EXECUTABLE_NAME
 
     if executable.exists() and not force:
@@ -56,7 +56,7 @@ def compile_lgg_tmz(physicell_dir: Path | None = None, force: bool = False) -> b
     print(f"  Compilando proyecto lgg_tmz en {pdir}...")
     try:
         result = subprocess.run(
-            ["make", "lgg_tmz"],
+            ["make"],
             cwd=str(pdir),
             capture_output=True, text=True, timeout=300,
         )
@@ -95,9 +95,9 @@ def run_physicell(
       'cell_csvs'     : lista de Paths a archivos _cells.csv
       'returncode'    : código de retorno del proceso
     """
-    pdir       = Path(physicell_dir) if physicell_dir else PHYSICELL_ROOT
+    pdir       = Path(physicell_dir) if physicell_dir else LGG_TMZ_PROJECT
     executable = pdir / EXECUTABLE_NAME
-    xml_path   = Path(xml_path)
+    xml_path   = Path(xml_path).resolve()   # ← convertir a ruta absoluta
 
     if not xml_path.exists():
         raise FileNotFoundError(f"XML no encontrado: {xml_path}")
@@ -164,54 +164,28 @@ def read_physicell_output(
     frame_interval_min: float = 60.0,
 ) -> pd.DataFrame:
     """
-    Lee todos los frames de output de PhysiCell y construye series temporales
-    de población celular.
+    Lee el archivo population_timeseries.csv generado por lgg_tmz.cpp.
 
     Parameters
     ----------
-    output_dir        : directorio con archivos output_*_cells.csv
-    frame_interval_min: intervalo entre frames (del XML, save_interval_min)
+    output_dir        : directorio con population_timeseries.csv
+    frame_interval_min: no usado (mantenido por compatibilidad)
 
     Returns
     -------
     DataFrame con columnas:
       time_days, n_sensitive, n_resistant, n_immune,
-      n_total_tumor, tumor_fraction_resistant,
-      mean_tmz_sensitive  (si disponible en custom_data)
+      n_total_tumor, tumor_fraction_resistant
     """
     output_dir = Path(output_dir)
-    cell_csvs  = sorted(output_dir.glob("output_*_cells.csv"))
+    csv_path   = output_dir / "population_timeseries.csv"
 
-    if not cell_csvs:
+    if not csv_path.exists():
         raise FileNotFoundError(f"No se encontraron archivos _cells.csv en {output_dir}")
 
-    records = []
-    for frame_i, csv_path in enumerate(cell_csvs):
-        t_min  = frame_i * frame_interval_min
-        t_days = t_min / 1440.0
-
-        try:
-            df = _read_cell_csv(csv_path)
-        except Exception:
-            continue
-
-        n_sens = int((df["cell_type"] == 0).sum())
-        n_res  = int((df["cell_type"] == 1).sum())
-        n_imm  = int((df["cell_type"] == 2).sum())
-        n_tumor = n_sens + n_res
-
-        records.append({
-            "time_days":                t_days,
-            "time_min":                 t_min,
-            "n_sensitive":              n_sens,
-            "n_resistant":              n_res,
-            "n_immune":                 n_imm,
-            "n_total_tumor":            n_tumor,
-            "tumor_fraction_resistant": n_res / max(n_tumor, 1),
-            "frame":                    frame_i,
-        })
-
-    return pd.DataFrame(records)
+    df = pd.read_csv(csv_path)
+    df["tumor_fraction_resistant"] = df["n_resistant"] / np.maximum(df["n_total_tumor"], 1)
+    return df
 
 
 def _read_cell_csv(path: Path) -> pd.DataFrame:

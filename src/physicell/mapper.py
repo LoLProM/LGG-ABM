@@ -120,8 +120,8 @@ def ode_to_physicell(
     PhysiCellParams con todos los campos en unidades PhysiCell.
     """
     # Número de células inmunes iniciales proporcional a eta_0
-    # Normalizado: eta_0 nominal = 0.10 → 500 células
-    n_immune = max(100, int(BASE_IMMUNE_CELLS * (params.eta_0 / 0.10)))
+    # 2D: escala con periferia del disco (~50 base) vs 3D: superficie esférica (~500 base)
+    n_immune = max(20, int(50 * (params.eta_0 / 0.10)))
 
     # Nivel de inmunosupresión → oncoprotein level (controla umbral de killing)
     # sigma alto → tumor más inmunosupresor → oncoprotein más alto
@@ -162,7 +162,7 @@ def ode_to_physicell(
         # Geometría
         tumor_radius_um          = DEFAULT_TUMOR_RADIUS_UM,
         domain_half_size         = DOMAIN_HALF_SIZE_UM,
-        use_2D                   = False,
+        use_2D                   = True,
 
         # Tiempo
         t_end_days               = t_end_days,

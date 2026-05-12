@@ -83,8 +83,11 @@ def write_patient_xml(
 def _add_domain(root: ET.Element, pc: PhysiCellParams) -> None:
     d = ET.SubElement(root, "domain")
     h = pc.domain_half_size
+    # En modo 2D usamos z delgado (±10 µm) para reducir voxeles de 75³ a 75²
+    z_half = 10.0 if pc.use_2D else h
     for tag, val in [("x_min", -h), ("x_max", h), ("y_min", -h), ("y_max", h),
-                     ("z_min", -h), ("z_max", h), ("dx", 20), ("dy", 20), ("dz", 20)]:
+                     ("z_min", -z_half), ("z_max", z_half),
+                     ("dx", 20), ("dy", 20), ("dz", 20)]:
         ET.SubElement(d, tag).text = str(val)
     ET.SubElement(d, "use_2D").text = str(pc.use_2D).lower()
 
@@ -106,7 +109,7 @@ def _add_parallel(root: ET.Element, omp_threads: int = 4) -> None:
 
 
 def _add_save(root: ET.Element, pc: PhysiCellParams, output_dir: Path) -> None:
-    save_dir = output_dir / f"output_patient_{pc.patient_id:04d}"
+    save_dir = (output_dir / f"output_patient_{pc.patient_id:04d}").resolve()
     sv = ET.SubElement(root, "save")
     ET.SubElement(sv, "folder").text = str(save_dir)
     full = ET.SubElement(sv, "full_data")
