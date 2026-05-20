@@ -88,6 +88,97 @@ def _eval_single_patient(args):
     return simulate_final_tumor(params, y0, t_end, protocol, rtol, atol)
 
 
+def simulate_trajectory_metrics(
+    params: ModelParameters,
+    y0: list[float],
+    t_end: float,
+    protocol: list[tuple[float, float]],
+    rtol: float = 1e-6,
+    atol: float = 1e-8,
+    progression_threshold: float = 2.0,
+) -> dict:
+    """
+    Lean ODE integration returning per-patient metrics that require full trajectory.
+
+    Returns
+    -------
+    dict with keys:
+        vT_final      : float  — v_T(T)
+        ttp           : float  — time to progression (days), t_end if no progression
+        min_immune    : float  — minimum I(t) during treatment
+        final_immune  : float  — I(T)
+    """
+    dose_times = sorted(protocol) if protocol else []
+    dose_times = [(t, e0) for t, e0 in dose_times if 0.0 < t < t_end]
+    breakpoints = sorted(set([t for t, _ in dose_times] + [t_end]))
+    dose_lookup = {t: e0 for t, e0 in dose_times}
+
+    y_current = np.array(y0, dtype=float)
+    t_current = 0.0
+
+    # Accumulators for trajectory
+    t_all = [0.0]
+    vT_all = [float(np.sum(y_current[:5]))]
+    I_all = [float(y_current[5])]
+
+    ttp = t_end  # default: no progression
+
+    for t_next in breakpoints:
+        if t_next <= t_current:
+            continue
+
+        sol = solve_ivp(
+            fun=lambda t, y: lgg_abm_ode(t, y, params),
+            t_span=(t_current, t_next),
+            y0=y_current,
+            method="BDF",
+            rtol=rtol,
+            atol=atol,
+            dense_output=True,
+        )
+
+        if not sol.success:
+            return {"vT_final": float("inf"), "ttp": t_end,
+                    "min_immune": float("nan"), "final_immune": float("nan")}
+
+        # Sample trajectory at ~daily resolution
+        n_pts = max(int(t_next - t_current), 5)
+        t_seg = np.linspace(t_current, t_next, n_pts)
+        y_seg = sol.sol(t_seg)
+        vT_seg = np.sum(y_seg[:5], axis=0)
+        I_seg = y_seg[5]
+
+        # Check progression in this segment (v_T > threshold * v_T(0), v_T(0)=1)
+        if ttp == t_end:
+            prog_mask = vT_seg > progression_threshold
+            if np.any(prog_mask):
+                ttp = float(t_seg[np.argmax(prog_mask)])
+
+        t_all.extend(t_seg.tolist())
+        vT_all.extend(vT_seg.tolist())
+        I_all.extend(I_seg.tolist())
+
+        y_current = sol.y[:, -1].copy()
+        if t_next in dose_lookup:
+            y_current[7] = min(y_current[7] + dose_lookup[t_next], 1.0)
+        y_current[:5] = np.maximum(y_current[:5], 0.0)
+        y_current[5:7] = np.maximum(y_current[5:7], 0.0)
+        t_current = t_next
+
+    return {
+        "vT_final":    float(np.sum(y_current[:5])),
+        "ttp":         ttp,
+        "min_immune":  float(np.min(I_all)),
+        "final_immune": float(y_current[5]),
+    }
+
+
+def _eval_trajectory_metrics(args):
+    """Module-level worker for ProcessPoolExecutor (pickleable)."""
+    params, y0, t_end, protocol, rtol, atol = args
+    return simulate_trajectory_metrics(params, y0, t_end, protocol, rtol, atol)
+
+
 # ── Cohort loading ──────────────────────────────────────────────────────────
 
 def load_cohort_from_csv(

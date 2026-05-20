@@ -203,12 +203,15 @@ def plot_convergence_overlay(
     results: dict[str, list[OptimizationResult]],
     save_path: str | Path | None = None,
     title: str = "Convergencia: comparacion de metodos",
+    penalty_threshold: float = 10.0,
 ) -> None:
     """
     Overlay convergence curves for multiple methods.
 
     For each method plots the median convergence with IQR band
-    across all runs.
+    across all runs. Values above penalty_threshold are treated as
+    infeasible (penalized) and replaced by the previous best, so the
+    y-axis stays in the biologically meaningful range (~0.3-1.2).
     """
     fig, ax = plt.subplots(figsize=(10, 6))
 
@@ -217,9 +220,32 @@ def plot_convergence_overlay(
         if not histories:
             continue
 
+        # Strip penalty-inflated values: clip each history to feasible range
+        cleaned = []
+        for h in histories:
+            arr = np.array(h, dtype=float)
+            # Replace penalized values (>threshold) with running minimum of
+            # feasible values seen so far, or the first feasible value
+            feasible_mask = arr <= penalty_threshold
+            if not np.any(feasible_mask):
+                continue  # entire run infeasible — skip
+            first_feasible = arr[feasible_mask][0]
+            clean = arr.copy()
+            for i, v in enumerate(clean):
+                if v > penalty_threshold:
+                    clean[i] = clean[i - 1] if i > 0 else first_feasible
+            # Enforce monotone decreasing (best-so-far)
+            for i in range(1, len(clean)):
+                if clean[i] > clean[i - 1]:
+                    clean[i] = clean[i - 1]
+            cleaned.append(clean)
+
+        if not cleaned:
+            continue
+
         # Align to the shortest history length
-        min_len = min(len(h) for h in histories)
-        aligned = np.array([h[:min_len] for h in histories])
+        min_len = min(len(h) for h in cleaned)
+        aligned = np.array([h[:min_len] for h in cleaned])
 
         median = np.median(aligned, axis=0)
         q25 = np.percentile(aligned, 25, axis=0)
@@ -227,13 +253,21 @@ def plot_convergence_overlay(
         iters = np.arange(1, min_len + 1)
 
         color = _color_for(method_name)
-        ax.plot(iters, median, color=color, linewidth=2,
-                label=f"{method_name.upper()} (mediana)")
-        ax.fill_between(iters, q25, q75, color=color, alpha=0.15)
+        label = f"{method_name.upper()} (mediana, n={len(cleaned)})"
+        ax.plot(iters, median, color=color, linewidth=2, label=label)
+        ax.fill_between(iters, q25, q75, color=color, alpha=0.15,
+                        label=f"_{method_name}_IQR")
 
-    ax.set_xlabel("Iteracion", fontsize=11)
-    ax.set_ylabel(r"$J^* = \overline{v_T}(T)$", fontsize=11)
+    ax.set_xlabel("Iteracion / Evaluacion", fontsize=11)
+    ax.set_ylabel(r"Mejor $J^*$ acumulado $= \overline{v_T}(T)$", fontsize=11)
     ax.set_title(title, fontsize=12)
+
+    # Y-axis: enforce biologically meaningful range
+    ax.set_ylim(bottom=0.0)
+    ymax = ax.get_ylim()[1]
+    if ymax > 2.0:
+        ax.set_ylim(top=2.0)
+
     ax.legend(fontsize=10)
     ax.grid(alpha=0.3)
     ax.spines[["top", "right"]].set_visible(False)
@@ -305,12 +339,16 @@ def generate_multimethod_report(
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    # Save individual best results per method
+    # Save individual best results per method + all runs
     for method_name, runs in results.items():
         best_run = min(runs, key=lambda r: r.J_optimal)
         method_dir = out / method_name.lower()
         method_dir.mkdir(parents=True, exist_ok=True)
         best_run.save(method_dir / "best_result.json")
+
+        # Save all runs individually for later reloading with IQR bands
+        for i, run in enumerate(runs):
+            run.save(method_dir / f"run_{i:02d}.json")
 
         plot_dose_schedule(
             best_run.optimal_protocol,
@@ -362,6 +400,50 @@ def generate_multimethod_report(
     summary_df = comparison.summary_table()
     print(f"\n  Resumen estadistico por metodo:")
     print(summary_df.to_string(index=False))
+
+
+def load_all_runs(
+    output_dir: str | Path = "results/optimization",
+    methods: list[str] | None = None,
+) -> dict[str, list[OptimizationResult]]:
+    """
+    Load all saved runs from output_dir/<method>/run_XX.json.
+    Falls back to best_result.json if individual runs are not found.
+
+    Parameters
+    ----------
+    output_dir : directory where generate_multimethod_report saved results
+    methods    : list of method names to load (e.g. ['de', 'pso', 'sa']).
+                 If None, auto-detects from subdirectories.
+
+    Returns
+    -------
+    dict mapping method name (uppercase) -> list of OptimizationResult
+    """
+    out = Path(output_dir)
+
+    if methods is None:
+        methods = [
+            d.name for d in out.iterdir()
+            if d.is_dir() and (d / "best_result.json").exists()
+        ]
+
+    results: dict[str, list[OptimizationResult]] = {}
+    for method in methods:
+        method_dir = out / method.lower()
+        run_files = sorted(method_dir.glob("run_*.json"))
+
+        if run_files:
+            runs = [OptimizationResult.load(f) for f in run_files]
+        elif (method_dir / "best_result.json").exists():
+            runs = [OptimizationResult.load(method_dir / "best_result.json")]
+        else:
+            continue
+
+        results[method.upper()] = runs
+        print(f"  {method.upper()}: {len(runs)} run(s) cargados")
+
+    return results
 
 
 def _save_or_show(fig, save_path):
