@@ -266,12 +266,16 @@ def select_proxy_cohort(
 
 class CohortObjective:
     """
-    Callable objective for scipy.optimize.differential_evolution.
+    Callable objective for TMZ schedule optimization.
 
-    Evaluates J(u) = mean v_T(T) across patient cohort.
+    J(u) = mean v_T(T) across patient cohort.
 
-    Uses ProcessPoolExecutor for patient-level parallelism when
-    n_patient_workers > 1.
+    For parallelism, use as a context manager so the worker pool is created
+    once and reused across all evaluations (critical for SA which makes
+    ~18,000 calls — creating a pool per call would cost more than the work):
+
+        with CohortObjective(...) as obj:
+            result = dual_annealing(obj, ...)
     """
 
     def __init__(
@@ -292,6 +296,36 @@ class CohortObjective:
         self.eval_count = 0
         self.best_J = float("inf")
         self.history: list[float] = []
+        self._executor = None  # persistent pool; activated via __enter__
+
+    # ── Context manager: keeps worker pool alive for the full run ──────────
+
+    def __enter__(self):
+        if self.n_patient_workers > 1:
+            from concurrent.futures import ProcessPoolExecutor
+            self._executor = ProcessPoolExecutor(
+                max_workers=self.n_patient_workers
+            )
+        return self
+
+    def __exit__(self, *_):
+        if self._executor is not None:
+            self._executor.shutdown(wait=True)
+            self._executor = None
+        return False
+
+    def __deepcopy__(self, memo):
+        """Excluye _executor del deepcopy (pymoo lo hace en cada iteración PSO)."""
+        import copy
+        cls = self.__class__
+        result = cls.__new__(cls)
+        memo[id(self)] = result
+        for k, v in self.__dict__.items():
+            if k == '_executor':
+                setattr(result, k, None)  # no copiar el pool
+            else:
+                setattr(result, k, copy.deepcopy(v, memo))
+        return result
 
     def __call__(self, x: np.ndarray) -> float:
         """Evaluate J(u) for a gap-encoded dose schedule x."""
@@ -301,12 +335,19 @@ class CohortObjective:
         if protocol[-1][0] > self.t_end:
             return 1e6
 
-        if self.n_patient_workers > 1:
+        args_list = [
+            (p, y0, self.t_end, protocol, self.rtol, self.atol)
+            for p, y0 in self.patients
+        ]
+
+        if self._executor is not None:
+            # Persistent pool path (fast — no spawn overhead per call)
+            vT_finals = list(
+                self._executor.map(_eval_single_patient, args_list, chunksize=1)
+            )
+        elif self.n_patient_workers > 1:
+            # Fallback: temporary pool (slow for SA, fine for single calls)
             from concurrent.futures import ProcessPoolExecutor
-            args_list = [
-                (p, y0, self.t_end, protocol, self.rtol, self.atol)
-                for p, y0 in self.patients
-            ]
             with ProcessPoolExecutor(max_workers=self.n_patient_workers) as ex:
                 vT_finals = list(ex.map(_eval_single_patient, args_list))
         else:

@@ -1,0 +1,50 @@
+%===================================================================================
+% BackMatter/Recommendations.tex
+% Capítulo: Recomendaciones
+%===================================================================================
+
+\chapter*{Recomendaciones}\label{chapter:recomendaciones}
+\addcontentsline{toc}{chapter}{Recomendaciones}
+
+A partir de los resultados y las limitaciones identificadas en esta tesis, se
+proponen las siguientes líneas de trabajo futuro, organizadas según se refieran
+a la validación y mejora del modelo, a las extensiones metodológicas de la
+optimización o a las aplicaciones clínicas del enfoque desarrollado.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Validación y mejora del modelo}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La extensión prioritaria del trabajo es la validación cuantitativa
+del módulo inmunológico. Para ello se requieren datos longitudinales de
+infiltración de linfocitos CD8$^+$ y macrófagos en pacientes con LGG bajo
+tratamiento con TMZ, que permitirían contrastar las trayectorias simuladas
+de $I(t)$ y $M(t)$ con mediciones reales.
+
+Una segunda mejora consiste en incorporar las correlaciones entre
+parámetros en la generación de la cohorte virtual. El muestreo actual asume
+independencia estadística entre los 15 parámetros variables, mientras que la
+biología sugiere correlaciones entre la agresividad tumoral y la
+inmunosupresión, o entre la sensibilidad al fármaco y la linfopenia inducida.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Aplicaciones clínicas}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Si la tasa
+de proliferación del fenotipo resistente pudiera estimarse a partir de datos
+clínicos por ejemplo, a partir de la velocidad de crecimiento tumoral tras
+la primera recaída sería posible predecir el beneficio esperable del
+tratamiento con TMZ para cada paciente y orientar las decisiones terapéuticas.
+
+El análisis por subgrupos fenotípicos abre la posibilidad de la
+personalización del protocolo según el fenotipo de respuesta
+esperado. Dado que el esquema optimizado mostró valor diferencial en el
+subgrupo de no respondedores, mientras que en los respondedores los protocolos
+regulares son suficientes, un sistema de decisión clínica podría asignar el
+protocolo más adecuado en función de las características del paciente.
+
+Por último, se recomienda incorporar de forma explícita una restricción
+de seguridad inmunológica en el problema de optimización, de la forma
+$I(t) \geq I_{\min}$ para todo $t$, que garantice que el esquema optimizado no
+comprometa la función inmune por debajo de un umbral clínicamente aceptable.

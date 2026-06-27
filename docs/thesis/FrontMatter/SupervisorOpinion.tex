@@ -1,0 +1,141 @@
+\begin{opinion}
+
+\noindent\textit{Título:} Propuesta de un modelo matemático-inmunológico y su
+aplicación para optimizar el tratamiento de tumores cerebrales con temozolomida \\
+\textit{Autor:} Mauricio Sunde Jiménez \\
+\textit{Tutores:} MSc. Wilfredo Morales Lezca, Lic. Merling Sabater Ramírez
+
+\medskip
+
+El trabajo de diploma presentado por Mauricio Sunde Jiménez constituye una
+contribución original en la intersección de la biología de sistemas, la
+simulación numérica y la optimización computacional. El autor ha demostrado una
+capacidad sobresaliente para identificar un problema científico relevante la
+optimización de la quimioterapia con temozolomida (TMZ) en gliomas de bajo grado
+(LGG) y resolverlo mediante un enfoque computacional que aborda conocimientos
+de múltiples disciplinas, muchas de ellas extracurriculares.
+
+Mauricio no se limitó a implementar un modelo existente. Partiendo del sistema de
+cinco ecuaciones de Delobel et al.\ (2023), realizó una extensión del mismo y
+biológicamente fundamentada al incorporar un módulo inmunológico de dos variables
+(CD8$^+$ y macrófagos). Esto introduce mecanismos críticos ausentes en el estado
+del arte: saturación de Michaelis-Menten en el killing inmune, inmunosupresión
+activa por el tumor y expansión clonal dependiente del volumen. Matemáticamente,
+el autor manejó la rigidez numérica del sistema resultante (con escalas de tiempo
+que difieren en magnitud), implementando correctamente un resolvedor BDF con manejo
+de discontinuidades por dosis.
+
+El autor demostró una madurez técnica para un nivel de licenciatura. Ante la
+escasez de datos longitudinales, Mauricio diseñó un
+ensayo clínico \textit{in silico} cuasi robusto. Se destacan sus decisiones
+metodológicas:
+
+\begin{itemize}[leftmargin=2em, topsep=2pt, itemsep=1pt, parsep=0pt]
+  \item \textit{Muestreo de hipercubo latino (LHS):} Para generar una cohorte de
+    250 pacientes virtuales que cubre de manera, al menos, factible, un espacio
+    paramétrico de 15 dimensiones, incorporando distribuciones log-normales y
+    uniformes según la incertidumbre de cada parámetro.
+  \item \textit{Análisis de sensibilidad global:} Aplicó índices de Sobol de
+    primer orden (aproximados mediante correlación de Spearman) para identificar
+    que la tasa de proliferación de células resistentes ($\rho_2$) explica
+    $\approx$60\,\% de la variabilidad en la respuesta, un hallazgo con
+    implicaciones clínicas directas.
+  \item \textit{Optimización metaheurística:} Formuló un problema de optimización
+    no lineal con restricciones clínicas y lo
+    resolvió implementando y comparando tres algoritmos globales (Evolución
+    Diferencial, Optimización por enjambre de partículas y Recocido Simulado). La elección de codificación por
+    intervalos (\textit{gap encoding}) para manejar el orden temporal de las
+    dosis es elegante y efectiva.
+\end{itemize}
+
+Es importante destacar que Mauricio tuvo que adquirir competencias sustanciales
+por fuera del plan de estudios de la Licenciatura en Ciencia de la Computación:
+
+\begin{itemize}[leftmargin=2em, topsep=2pt, itemsep=1pt, parsep=0pt]
+  \item \textit{Fundamentos de oncología e inmunología:} Aprendió la biología de
+    los gliomas, el microambiente tumoral, el efecto inmunosupresor de la TMZ y
+    los mecanismos de persistencia/resistencia celular (transiciones
+    S$\to$P$\to$R). Esto le permitió traducir hipótesis biológicas en ecuaciones
+    diferenciales con sentido biológico.
+  \item \textit{Métodos numéricos para sistemas rígidos:} No bastaba con usar un
+    resolvedor ODE genérico; comprendió la necesidad del método BDF y ajustó
+    tolerancias para garantizar estabilidad en un sistema con constantes de tiempo
+    que van desde horas (fármaco) hasta años (tumor).
+  \item \textit{Técnicas estadísticas avanzadas:} Implementó desde cero el filtro
+    de viabilidad fisiológica, pruebas no paramétricas (Kruskal-Wallis,
+    Mann-Whitney con corrección de Bonferroni) y bootstrap para intervalos de
+    confianza.
+\end{itemize}
+
+Mauricio mostró desde el inicio una notable capacidad de trabajo autónomo. No
+solo cumplió con los objetivos planteados, sino que sistemáticamente fue más
+allá. Por ejemplo:
+
+\begin{itemize}[leftmargin=2em, topsep=2pt, itemsep=1pt, parsep=0pt]
+  \item Identificó por sí mismo la inconsistencia dimensional en el modelo
+    original de Delobel (unidades disparejas en los términos de killing inmune) y
+    propuso la corrección mediante normalización.
+  \item Al encontrar que la optimización sobre la cohorte completa (500 pacientes)
+    era prohibitivamente costosa, diseñó una subcohorte representativa de 250
+    pacientes con muestreo estratificado y la validó estadísticamente (test de
+    Mann-Whitney), reduciendo el tiempo de cómputo de días a horas sin pérdida de
+    significación.
+  \item Fue receptivo a todas las críticas y sugerencias, pero siempre defendiendo
+    con argumentos sólidos sus decisiones de diseño (por ejemplo, la elección de
+    Recocido Simulado sobre PSO o DE basada en la exploración global del espacio
+    de dosificación).
+\end{itemize}
+
+Un indicador claro de la calidad del trabajo es que algunos de estos resultados
+han sido avalados mediante su presentación y aceptación en el Congreso
+Internacional de Matemática y Computación COMPUMAT 2025 y su posterior publicación
+en el libro de resúmenes del evento. Esto demuestra que las contribuciones del
+autor trascienden el ámbito académico local y tienen el rigor suficiente para ser
+sometidas al escrutinio de pares en un evento internacional.
+
+Es necesario contextualizar que este trabajo se desarrolló en condiciones
+adversas (dificultades personales y contextuales comunes a muchos estudiantes,
+entre ellas, agravamiento de la crisis económica del país). A pesar de ello,
+Mauricio nunca abandonó la constancia, la seriedad ni la responsabilidad. Su
+capacidad para mantener el ritmo de investigación y desarrollo bajo presión es un
+fuerte indicador de su potencial como científico computacional.
+
+El trabajo de diploma cumple y excede los requisitos para optar por el título de
+Licenciado en Ciencia de la Computación. Mauricio Sunde Jiménez ha demostrado
+dominio técnico en simulación numérica, optimización metaheurística, análisis de
+sensibilidad y diseño experimental computacional. Ha aplicado estos conocimientos
+a un problema de complejidad biológica, generando resultados novedosos (el
+protocolo SA óptimo reduce un 5.33\,\% adicional el volumen tumoral respecto a
+ID21, con 100\,\% de pacientes libres de progresión) que han sido presentados en
+un congreso internacional.
+
+Por todo lo expuesto, evaluamos el trabajo con la máxima calificación: Excelente,
+5 puntos. La capacidad de Mauricio para integrar conocimientos extracurriculares,
+su creatividad para resolver limitaciones de datos mediante simulaciones cuasi
+\textit{in silico} y su independencia científica lo posicionan como un graduado
+con un futuro promisorio en la investigación computacional aplicada.
+
+\vspace{1.2em}
+
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \IfFileExists{Graphics/firma_morales.png}%
+    {\includegraphics[height=1.6cm]{Graphics/firma_morales.png}}%
+    {\rule{0pt}{1.6cm}}\\[-0.4em]
+  \rule{0.85\linewidth}{0.4pt}\\
+  MSc.\ Wilfredo Morales Lezca\\
+  Tutor
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \IfFileExists{Graphics/firma_sabater.png}%
+    {\includegraphics[height=1.6cm]{Graphics/firma_sabater.png}}%
+    {\rule{0pt}{1.6cm}}\\[-0.4em]
+  \rule{0.85\linewidth}{0.4pt}\\
+  Lic.\ Merling Sabater Ramírez\\
+  Tutora
+\end{minipage}
+
+\end{opinion}

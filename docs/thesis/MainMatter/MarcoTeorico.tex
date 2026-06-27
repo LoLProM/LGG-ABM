@@ -1,0 +1,507 @@
+%===================================================================================
+% Chapter: Marco Teórico
+%===================================================================================
+
+% ── Fix: eliminar punto final en numeración de secciones ────────────────────
+\makeatletter
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname\quad}
+\makeatother
+
+\chapter{Marco Teórico}\label{chapter:marcoteorico}
+%===================================================================================
+
+\allowdisplaybreaks[1]
+
+El punto de partida de cualquier modelo matemático en biomedicina es la comprensión
+profunda del fenómeno biológico que se pretende describir. En este capítulo se
+presentan los fundamentos biológicos y clínicos de los gliomas de bajo grado (LGG,
+del inglés \textit{Low-Grade Gliomas}), con énfasis en aquellos aspectos que
+motivarán directamente las decisiones de modelado adoptadas en capítulos
+posteriores. Se aborda su definición, clasificación, características celulares y
+moleculares y el tratamiento estándar con temozolomida (TMZ) para luego alcanzar
+mejores esquemas de tratamientos.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Tumores cerebrales primarios}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Los tumores cerebrales primarios son neoplasias que se originan en el propio
+tejido del sistema nervioso central (SNC), a diferencia de los tumores
+secundarios o metastásicos, que provienen de otras regiones del organismo.
+Dentro de los tumores cerebrales primarios, los gliomas representan
+el grupo más frecuente, constituyendo aproximadamente el 24\% de todos los
+tumores del SNC \cite{Delobel2023}. Su nombre deriva de las células gliales,
+que son las células de soporte del tejido nervioso encargadas de proveer
+sustento físico, metabólico y de señalización a las neuronas.
+
+La Organización Mundial de la Salud (OMS) establece una clasificación de los
+tumores del SNC que sirve como referencia universal para el diagnóstico,
+pronóstico y elección del tratamiento. 
+
+Esta tesis se enfoca en los gliomas de grado II, comúnmente denominados
+gliomas de bajo grado (LGG). A pesar de su crecimiento inicialmente
+lento, los LGG tienen una tendencia casi universal a progresar hacia grados más
+altos de malignidad con el tiempo, lo que hace que su manejo temprano y efectivo
+sea de importancia crítica para la supervivencia del paciente.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Gliomas de bajo grado: características biológicas}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Los gliomas de bajo grado afectan preferentemente a adultos jóvenes, con una
+edad mediana al diagnóstico de entre 35 y 40 años, lo cual los distingue del
+glioblastoma, que predomina en pacientes de mayor edad. 
+
+Una de las características más relevantes de los LGG desde el punto de vista
+clínico y matemático es su naturaleza infiltrativa. Las células tumorales migran
+activamente hacia el tejido cerebral circundante, siguiendo las fibras de
+materia blanca y los espacios perivasculares. Esta infiltración hace que la
+resección quirúrgica completa sea prácticamente imposible en la mayoría de los
+casos, ya que las células tumorales se extienden más allá de la zona visible
+en la resonancia magnética.
+
+Otra propiedad biológica fundamental es la heterogeneidad celular
+intratumoral. El tumor no está compuesto por una población celular uniforme,
+sino por múltiples subpoblaciones con comportamientos fenotípicos distintos.
+Esta heterogeneidad, tiene consecuencias directas sobre
+la respuesta al tratamiento: mientras una subpoblación es eliminada por la
+quimioterapia, otras subpoblaciones pueden sobrevivir y eventualmente repoblar
+el tumor. Como se discutirá en el Capítulo~3, esta heterogeneidad es el
+mecanismo central detrás de la resistencia adquirida a la TMZ.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Evolución temporal y transformación maligna}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Una característica definitoria de los LGG es su tendencia a evolucionar
+hacia grados de mayor malignidad con el paso del tiempo.
+
+Pallud et al.\ demostraron que la velocidad de expansión diametral (VDE)
+de los LGG antes del tratamiento (media de 5.9 mm/año) es significativamente
+menor que la VDE posterior al tratamiento cuando el tumor recidiva
+(media de 7.8 mm/año) \cite{Delobel2023}. Este hallazgo sugiere que la
+exposición a TMZ, además de sus efectos citotóxicos, promueve una transición
+fenotípica hacia un estado más agresivo en las células sobrevivientes. Esta
+observación clínica es la que justifica la restricción $\rho_2 > \rho_1$
+en el modelo matemático: las células resistentes (que emergen tras la exposición
+prolongada a TMZ) proliferan más rápidamente que las células sensibles
+originales.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Tratamiento de los LGG}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El manejo clínico que estaremos tratando en esta tesis es la quimioterapia con
+temozolomida ya que su consolidación como tratamiento estándar se
+debe a una combinación de factores farmacológicos favorables: administración
+oral que simplifica el manejo ambulatorio del paciente, buena tolerabilidad
+con perfil de toxicidad manejable, y, crucialmente, capacidad de atravesar
+la barrera hematoencefálica (BHE). Esta última propiedad es
+especialmente relevante para el tratamiento de tumores cerebrales, ya que
+la BHE actúa como una barrera selectiva que impide el paso de la mayoría de
+los fármacos quimioterapéuticos convencionales hacia el tejido nervioso central.
+
+El régimen estándar de administración de TMZ en LGG consiste en ciclos de
+28 días (denominado protocolo C28): 
+
+\begin{definicion}{Protocolo C28}
+El protocolo estándar de administración de TMZ en LGG consiste en la
+administración oral diaria durante 5 días consecutivos seguida de
+23 días de descanso, completando ciclos de 28 días. Este protocolo
+fue diseñado para maximizar el daño al ADN tumoral minimizando la toxicidad
+sobre la médula ósea (mielotoxicidad), que es el principal efecto adverso
+limitante de la dosis de TMZ.
+\end{definicion}
+
+A pesar de su eficacia inicial, el tratamiento prolongado con TMZ enfrenta
+un obstáculo fundamental: el desarrollo progresivo de resistencia
+adquirida. Prácticamente todos los pacientes con LGG que reciben TMZ
+desarrollan eventualmente resistencia al fármaco, lo que conduce a la
+progresión tumoral. Este fenómeno, y los mecanismos biológicos que lo
+subyacen, es el problema central que motiva el desarrollo del modelo
+matemático presentado en esta tesis.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{El microambiente tumoral en LGG}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El tumor no existe como una entidad aislada: está rodeado e infiltrado por
+un conjunto heterogéneo de células no cancerosas que conforman el
+microambiente tumoral (TME, del inglés \textit{Tumor Microenvironment}).
+La interacción entre el tumor y su microambiente es bidireccional y
+dinámica: el tumor modifica el TME para favorecer su propio crecimiento,
+y el TME influye a su vez sobre el comportamiento del tumor.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Células inmunes en el microambiente del LGG}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Los componentes inmunológicos del TME en gliomas incluyen principalmente:
+
+\begin{itemize}
+  \item Linfocitos T citotóxicos (CD8$^+$): Son los principales
+    efectores de la respuesta inmune antitumoral. Reconocen antígenos
+    presentados en la superficie de las células tumorales y las eliminan.
+
+  \item Microglía y macrófagos asociados al tumor (TAMs):
+    La microglía es la población de células inmunes residentes en el SNC.
+    En condiciones normales cumple funciones de vigilancia inmunológica.
+    En el contexto tumoral, puede adoptar un fenotipo proinflamatorio
+    (M1, anti-tumoral) o un fenotipo tolerogénico (M2, pro-tumoral).
+    En gliomas, la polarización M2 predomina, lo que contribuye a un
+    entorno inmunosupresor que favorece la evasión tumoral.
+\end{itemize}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Efecto inmunosupresor de la TMZ}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Un aspecto crítico para el modelo matemático desarrollado en esta tesis
+es que la TMZ no solo ejerce efectos citotóxicos directos sobre las
+células tumorales, sino que también impacta negativamente sobre el
+sistema inmune. Belcaid et al.\ \cite{Belcaid2016} demostraron que el
+tratamiento concomitante con TMZ redujo significativamente los recuentos
+de linfocitos CD8$^+$ en pacientes con glioblastoma, alterando además
+la activación de la microglía. Estos hallazgos fueron posteriormente
+confirmados y ampliados por Diefenbach et al.\ \cite{Diefenbach2023},
+quienes documentaron que la quimioterapia reduce la infiltración de
+linfocitos y promueve fenotipos supresores en los macrófagos asociados
+al tumor.
+
+Esta inmunosupresión inducida por TMZ tiene implicaciones
+directas para el diseño del esquema terapéutico: un protocolo de
+dosificación que optimice únicamente la citotoxicidad directa sobre el
+tumor podría estar comprometiendo simultáneamente la capacidad del
+sistema inmune para contribuir al control tumoral. Esta paradoja clínica
+es uno de los fenómenos que el modelo matemático propuesto en esta tesis
+busca capturar, a través del término de inmunosupresión dependiente de
+la concentración de TMZ en la ecuación de los linfocitos CD8$^+$.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{El problema de la resistencia adquirida a TMZ}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La resistencia adquirida a la temozolomida es el problema clínico central
+que motiva esta tesis. Prácticamente todos los pacientes con LGG que reciben
+TMZ durante un tiempo suficientemente prolongado desarrollan resistencia
+al fármaco.
+
+El trabajo seminal de Rabé et al.\ \cite{Rabe2020} identificó, en líneas
+celulares de glioblastoma tratadas con TMZ, la existencia de un
+estado transitorio de tolerancia que precede a la resistencia
+definitiva. Las células en este estado, denominadas células
+persistentes. Estas células presentan un estado reversible que en ausencia de fármaco pueden revertir al fenotipo sensible. Pero en contraparte tienen la capacidad de dar origen a células completamente resistentes bajo exposición continuada a TMZ.
+
+Este mecanismo de persistencia-resistencia tiene una implicación terapéutica
+inmediata de enorme importancia: si las células persistentes son el eslabón
+clave entre la sensibilidad y la resistencia definitiva, entonces un
+protocolo de dosificación que permita que estas células \textit{reviertan}
+a un estado sensible entre dosis sucesivas podría retrasar
+significativamente la emergencia de la resistencia. Esta es precisamente
+la hipótesis terapéutica que Delobel et al.\ \cite{Delobel2023}
+exploraron computacionalmente y que esta tesis extiende al incorporar
+la dinámica del sistema inmune.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Implicaciones para el modelado matemático}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El panorama biológico y clínico descrito en este capítulo establece los
+requisitos que debe satisfacer cualquier modelo matemático que pretenda
+capturar la dinámica de los LGG bajo tratamiento con TMZ de manera
+realista y útil. Sintetizamos estos requisitos a continuación, pues
+constituyen las restricciones de diseño que guiarán el desarrollo del
+modelo en los capítulos siguientes:
+
+\begin{enumerate}
+  \item Heterogeneidad celular: El modelo debe distinguir al
+    menos entre células sensibles, persistentes y resistentes.
+    Un modelo de una sola población no puede capturar la dinámica
+    de resistencia adquirida.
+
+  \item Reversibilidad de la persistencia: La transición entre
+    el estado persistente y el sensible debe ser reversible en ausencia
+    de fármaco, con una escala temporal coherente con los datos
+    experimentales ($\beta \approx 0.1$ día$^{-1}$, tiempo de
+    reversión $\sim 7$ días).
+
+  \item Farmacocinética de la TMZ: El modelo debe incorporar
+    el perfil de concentración-efecto de la TMZ, incluyendo su vida
+    media corta ($t_{1/2} \approx 2$ h) y la naturaleza discreta
+    de su administración oral.
+
+  \item Agresividad creciente post-resistencia: Las células
+    resistentes deben proliferar más rápidamente que las sensibles
+    ($\rho_2 > \rho_1$), reflejando la transición proneural-mesenquimal
+    documentada clínicamente.
+
+  \item Interacción con el sistema inmune: El modelo debe
+    incluir la respuesta inmune citotóxica (CD8$^+$) y su modulación
+    por la TMZ, capturando tanto el efecto antitumoral del sistema
+    inmune como la inmunosupresión inducida por el fármaco.
+\end{enumerate}
+
+Estos requisitos definen el espacio de diseño dentro del cual se
+construirá el modelo matemático de esta tesis. Los capítulos posteriores
+profundizarán en los fundamentos farmacológicos e inmunológicos que
+completan el marco teórico, y luego se presentará
+la formulación matemática que integra todos estos elementos.
+
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Modelos matemáticos en dinámica tumoral}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El modelado matemático de tumores tiene como objetivo traducir hipótesis
+biológicas en ecuaciones que puedan ser analizadas y simuladas
+computacionalmente. En esta sección se presenta la jerarquía de enfoques
+disponibles, justificando la elección del formalismo de ecuaciones
+diferenciales ordinarias (EDO) como base del modelo desarrollado en esta tesis. El modelado matemático de sistemas biológicos permite abstraer la complejidad del tumor en un conjunto de reglas cuantitativas. En esta tesis, se emplea el enfoque de modelado compartimental basado en ecuaciones diferenciales ordinarias (EDO). Una EDO de la forma $dv/dt = f(v, t)$ representa la velocidad neta de cambio de una población celular. En el contexto de los LGG, este enfoque es adecuado para describir la dinámica global del volumen tumoral, donde los términos positivos representan procesos de proliferación o transición entrante, y los términos negativos representan muerte celular (apoptosis, citotoxicidad) o transición saliente hacia otros estados fenotípicos.
+
+\subsection{Modelos de crecimiento poblacional}
+
+El modelo de crecimiento exponencial
+supone que el volumen tumoral $V(t)$ crece a una tasa constante $\rho$:
+\[
+  \frac{dV}{dt} = \rho\, V, \qquad V(0) = V_0,
+\]
+cuya solución es $V(t) = V_0 e^{\rho t}$. Si bien captura el comportamiento
+inicial de muchos tumores, este modelo no tiene en cuenta limitaciones de
+espacio ni recursos, conduciendo a crecimiento ilimitado.
+
+El modelo logístico introduce una capacidad de carga $K$ que limita
+el crecimiento:
+\[
+  \frac{dV}{dt} = \rho\, V \!\left(1 - \frac{V}{K}\right).
+\]
+Aunque más realista para etapas avanzadas, este modelo sigue
+representando el tumor como una única población homogénea, sin capturar
+la diversidad fenotípica. En el caso particular de los LGG, Delobel et al.\
+\cite{Delobel2023} argumentan que el término logístico no es identificable
+en el rango clínico de observación y optan por el modelo exponencial puro
+para las subpoblaciones sensibles y resistentes, decisión que adoptamos
+en el modelo de este trabajo.
+
+\subsection{Sistemas de ecuaciones diferenciales ordinarias}
+
+Los sistemas de EDO representan el tumor como un conjunto de poblaciones
+celulares bien mezcladas cuyas densidades evolucionan en el tiempo. Este
+enfoque sacrifica la resolución espacial a cambio de capturar la
+heterogeneidad fenotípica mediante múltiples compartimentos
+y de permitir el análisis matemático de estabilidad y equilibrios.
+
+La forma general de un sistema de $n$ compartimentos es:
+\[
+  \frac{d\mathbf{v}}{dt} = \mathbf{F}\!\left(\mathbf{v}(t),\,
+  \mathbf{u}(t),\, \boldsymbol{\theta}\right),
+  \qquad \mathbf{v}(0) = \mathbf{v}_0,
+\]
+donde $\mathbf{v}(t) \in \mathbb{R}^n$ es el vector de estado (volúmenes
+de cada subpoblación), $\mathbf{u}(t)$ es la entrada de control
+(el esquema de dosificación de TMZ) y $\boldsymbol{\theta}$ es el vector
+de parámetros biológicos del paciente.
+
+La transición entre estados fenotípicos (como la estabilización de células persistentes) a menudo no es lineal, sino que depende de umbrales de concentración. Para modelar este comportamiento ``binario'' o de interruptor, se emplean funciones sigmoideas (como la tangente hiperbólica o funciones de Hill). 
+
+ 
+ 
+En el contexto específico de la resistencia a TMZ en gliomas, el trabajo
+de Rabé et al.\ \cite{Rabe2020} identificó experimentalmente tres estados
+celulares bien diferenciados: células sensibles, un estado intermedio de
+tolerancia reversible (células persistentes) y células completamente
+resistentes. Esta arquitectura biológica en tres estadios se presta
+naturalmente a una representación por compartimentos en EDO, lo que
+justifica la elección de este formalismo para el modelo de esta tesis.
+ 
+%─────────────────────────────────────────────────────────────────────────────
+\section{Modelos tumor-inmune: fundamentos teóricos}
+% ─────────────────────────────────────────────────────────────────────────────
+ 
+La incorporación del sistema inmune en modelos matemáticos de dinámica
+tumoral tiene una historia de más de dos décadas. El trabajo fundacional
+de Kirschner y Panetta \cite{Kirschner1998} estableció el marco teórico
+básico: un sistema de EDO que acopla la dinámica de la población tumoral
+con la de las células efectoras del sistema inmune, y que permite identificar
+condiciones bajo las cuales el tumor es eliminado, contenido en un estado
+de equilibrio o progresa sin control. Este marco conceptual, conocido como
+modelo tumor-inmune, ha sido ampliado sucesivamente para incluir más tipos
+celulares, citoquinas y mecanismos de evasión \cite{Robertson2012, Eftimie2011}.
+ 
+La extensión de estos modelos al contexto específico de gliomas bajo TMZ
+requiere considerar dos fenómenos que son propios de esta situación clínica.
+El primero es la inmunosupresión inducida por el propio fármaco:
+la TMZ, además de su acción citotóxica directa sobre el tumor, reduce la
+proliferación de linfocitos T, alterando la capacidad del sistema inmune
+de responder al tumor \cite{Belcaid2016, Diefenbach2023}. Esta paradoja
+el fármaco que trata el tumor también debilita la defensa inmune no
+puede capturarse en modelos que traten la quimioterapia y la inmunidad
+como fenómenos independientes.
+ 
+El segundo fenómeno es la inmunosupresión mediada por el propio
+tumor. Los gliomas son tumores que han sido clasificados como
+``fríos'' inmunológicamente: secretan activamente citoquinas como TGF-$\beta$
+e IL-10, expresan ligandos de puntos de control inmunitario como PD-L1, y
+reclutan células T reguladoras que suprimen la respuesta efectora
+\cite{Belcaid2016}. Ignorar este mecanismo llevaría a sobreestimar
+sistemáticamente la eficacia del sistema inmune en las simulaciones,
+produciendo predicciones optimistas que no se corresponderían con la
+realidad clínica.
+ 
+Estos dos fenómenos motivan la extensión inmunológica del modelo ODE
+propuesta en este trabajo, que incorpora una ecuación para los linfocitos
+CD8$^+$ citotóxicos y otra para los macrófagos y microglía, con términos
+que capturan tanto la activación antitumoral como los mecanismos de
+supresión. La formulación sigue los principios establecidos por
+Robertson-Tessi et al.\ \cite{Robertson2012}, adaptados al microambiente
+específico de los LGG.
+
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Optimización de esquemas de dosificación}
+% ─────────────────────────────────────────────────────────────────────────────
+ 
+La búsqueda del esquema de dosificación óptimo en oncología es un problema
+que ha recibido atención creciente desde la perspectiva de la matemática
+aplicada. En su formulación más general, se trata de un problema de
+control óptimo: dado un modelo dinámico del sistema tumor-fármaco-inmune,
+encontrar la función de entrada (esquema de dosis) que maximiza un criterio
+de desempeño clínico (supervivencia, reducción tumoral) sujeto a restricciones
+(toxicidad, frecuencia de administración).
+ 
+Los métodos clásicos de control óptimo, como el principio de máximo de
+Pontryagin o la programación dinámica de Hamilton-Jacobi-Bellman, son
+aplicables cuando el modelo es continuo y diferenciable, y el espacio de
+control es convexo \cite{Lenhart2007}. En el caso de la dosificación discreta
+de TMZ donde el esquema consiste en un número finito de tiempos de
+administración y magnitudes de dosis el problema tiene una naturaleza
+combinatoria que dificulta la aplicación directa de estos métodos continuos.
+ 
+Una alternativa más natural para el problema de esta tesis es la
+optimización heurística global, en particular los
+algoritmos evolutivos, que operan sobre poblaciones de soluciones
+candidatas y aplican operadores inspirados en la evolución biológica
+(selección, cruzamiento, mutación) para explorar el espacio de esquemas
+de dosificación. Estos métodos no requieren que la función objetivo sea
+diferenciable ni convexa, son robustos frente a óptimos locales, y permiten
+manejar naturalmente las restricciones discretas del problema
+\cite{Deb2001}.
+ 
+En este contexto específico, el problema de optimización tiene
+una característica adicional que lo hace especialmente relevante: la
+incertidumbre en los parámetros del paciente. Un esquema de dosis
+óptimo para un perfil biológico concreto puede ser subóptimo para otro.
+Esto motiva una formulación que minimiza el volumen tumoral promedio
+sobre una cohorte de pacientes virtuales que representa la distribución de
+heterogeneidad de la población de LGG.
+Minimizar el promedio sobre la cohorte garantiza que el esquema óptimo
+funcione bien para la \emph{mayoría} de los perfiles biológicos plausibles,
+no solo para el paciente nominal. Esta elección es coherente con el contexto
+clínico: el médico diseña un protocolo sin conocer exactamente los parámetros
+del paciente individual y desea que ese protocolo sea eficaz para el rango
+de perfiles que podrían presentarse.
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Modelos basados en agentes en oncología computacional}
+% ─────────────────────────────────────────────────────────────────────────────
+ 
+Los modelos basados en agentes (MBA) son un paradigma de simulación en el
+que el comportamiento global de un sistema emerge de las interacciones entre
+unidades individuales los agentes cada una con estado propio
+y reglas de comportamiento locales. A diferencia de los modelos de campo
+medio como las EDO, los MBA no presuponen mezcla homogénea ni comportamiento
+promediado: la heterogeneidad entre agentes es un elemento estructural del
+enfoque, no una complicación a ignorar.
+ 
+\subsection{MBA poblacional}\label{subsec:abm_poblacional}
+ 
+En el MBA poblacional cada agente
+representa un paciente virtual no una célula con estado
+propio definido por su vector de parámetros biológicos
+$\boldsymbol{\theta}^{(j)}$, su trayectoria temporal $\mathbf{v}^{(j)}(t)$
+y su fenotipo de respuesta al tratamiento. Las reglas de comportamiento
+de cada agente son las ecuaciones diferenciales del modelo ODE; la
+heterogeneidad entre agentes proviene de la diversidad paramétrica
+generada por el Muestreo por Hipercubo Latino.
+ 
+La arquitectura del MBA poblacional implementado en esta tesis sigue el
+patrón clásico de tres componentes formales \cite{Norton2019}:
+ 
+\begin{itemize}[leftmargin=2em, itemsep=5pt]
+  \item Agente base (\texttt{BaseAgent}): define la interfaz
+    abstracta del agente virtual. En la implementación, \texttt{VirtualPatient}
+    cumple este rol: cada instancia encapsula el vector de parámetros
+    $\boldsymbol{\theta}^{(j)}$, la trayectoria simulada bajo cualquier
+    protocolo y el vector de métricas derivadas ($r^{(j)}$, TTP$^{(j)}$,
+    $f_R^{(j)}$, $I^{(j)}(T)$).
+ 
+  \item Planificador (\texttt{Scheduler}): orquesta la activación
+    de los agentes en cada paso de la simulación. Se implementa mediante
+    \texttt{Environment.run()} con activación aleatoria (\texttt{random.shuffle})
+    para evitar sesgos de orden en la ejecución paralela.
+ 
+  \item Entorno (\texttt{Environment}): gestiona el ciclo completo
+    del ensayo computacional: generación de agentes mediante LHS con filtro
+    de viabilidad, simulación ODE de cada agente bajo el protocolo especificado,
+    clasificación fenotípica de la cohorte y selección estratificada de la
+    subcohorte representativa.
+\end{itemize}
+
+Conviene delimitar con precisión el sentido en que se emplea aquí el
+paradigma de modelos basados en agentes. Este trabajo adopta la arquitectura
+MBA a escala poblacional: agentes autónomos y heterogéneos, cada uno con
+estado propio (su vector de parámetros $\boldsymbol{\theta}^{(j)}$, su
+trayectoria $\mathbf{v}^{(j)}(t)$ y su fenotipo de respuesta) y reglas de
+comportamiento individuales (el sistema de EDO que gobierna su dinámica),
+orquestados por los componentes formales de planificador y entorno descritos
+arriba. A diferencia de los MBA espaciales o celulares discutidos en el estado del
+arte, no se modela acoplamiento entre agentes:
+los pacientes virtuales no interactúan entre sí, pues cada uno representa un
+individuo independiente de la cohorte. En consecuencia, la propiedad emergente
+del modelo no es un patrón espacial surgido de interacciones locales, sino el
+espectro de fenotipos clínicos que emerge de la variabilidad individual de los
+agentes al someterlos a un mismo protocolo de tratamiento. Esta delimitación
+es deliberada: sacrifica la resolución espacial y las interacciones
+célula-célula a cambio de la escalabilidad necesaria para evaluar miles de
+esquemas de dosificación sobre cohortes completas, manteniendo a la vez los
+elementos que definen el paradigma MBA: autonomía, heterogeneidad estructural
+y estado y reglas a nivel de agente individual.
+
+
+ % ─────────────────────────────────────────────────────────────────────────────
+\section{Ensayos clínicos in silico y pacientes virtuales}
+% ─────────────────────────────────────────────────────────────────────────────
+ 
+Un ensayo clínico in silico es una simulación computacional que
+replica la estructura de un ensayo clínico real asignación de tratamientos,
+seguimiento longitudinal, evaluación de desenlaces pero sobre una cohorte
+de pacientes virtuales en lugar de pacientes reales. 
+ 
+La generación de una cohorte de pacientes virtuales consiste en
+producir un conjunto de vectores de parámetros que representen de manera
+estadísticamente fiel la diversidad biológica de la población de pacientes
+real. Cada paciente virtual es, en esencia, un conjunto de parámetros
+con los que se integra el modelo ODE para obtener una trayectoria tumoral
+simulada. La calidad del ensayo in silico depende críticamente de que
+la distribución de los parámetros en la cohorte virtual sea representativa
+de la distribución real en la población clínica.
+ 
+El desafío principal es que la información disponible sobre los parámetros
+del modelo proviene de una muestra pequeña en el caso de Delobel et al.\
+\cite{Delobel2023}, únicamente 7 pacientes lo que hace que los métodos
+estadísticos clásicos de estimación sean poco confiables. La solución
+adoptada en la literatura es modelar los parámetros como variables aleatorias
+con distribuciones específicas y una estructura de dependencia multivariante,
+para luego muestrear de esa distribución conjunta un número arbitrariamente
+grande de pacientes virtuales.
+ 
+La generación de la cohorte de pacientes virtuales requiere muestrear
+eficientemente un espacio paramétrico de alta dimensión con información
+escasa. En esta tesis se emplea el Muestreo por Hipercubo Latino
+(LHS, \textit{Latin Hypercube Sampling}) \cite{McKay1979}, que divide cada
+dimensión marginal del espacio en $N$ estratos equiprobables y selecciona
+exactamente una muestra por estrato. Esta estratificación garantiza una
+cobertura uniforme del espacio paramétrico con $N$ evaluaciones, evitando
+las regiones vacías características del muestreo puramente aleatorio en
+dimensiones altas. Este enfoque es apropiado cuando, como
+en el caso de los LGG, solo se dispone de un número muy reducido de pacientes
+con seguimiento longitudinal completo.
+ 

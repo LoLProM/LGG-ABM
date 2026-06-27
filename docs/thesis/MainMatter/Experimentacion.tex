@@ -1,0 +1,782 @@
+%===================================================================================
+% chapters/04_experiments.tex — Capítulo: Diseño Experimental
+%
+% Este capítulo contiene: CÓMO se configuraron y ejecutaron los experimentos.
+% La formulación matemática del modelo y los algoritmos está en el Cap. 3.
+%===================================================================================
+
+\chapter{Diseño Experimental}\label{chap:experimentos}
+
+Este capítulo describe la configuración específica de todos los experimentos
+computacionales realizados: los parámetros de simulación de la cohorte virtual,
+la estrategia de subcohorte representativa y su validación estadística, la
+configuración de los algoritmos de optimización, el protocolo de comparación
+entre métodos y las métricas clínicas de evaluación final.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Configuración de la cohorte virtual}\label{sec:exp_cohorte}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El espacio paramétrico y el método de muestreo por hipercubo latino se
+describen en la Sección~\ref{sec:cohorte_virtual}. A continuación se especifica
+la configuración experimental concreta.
+
+\subsection{Tamaño y semilla}
+
+La cohorte consta de $N_{\text{coh}} = 500$ pacientes virtuales. El tamaño de
+500 pacientes se eligió como balance entre representatividad estadística y
+costo computacional.
+
+\subsection{Simulación de referencia bajo C28}
+
+Cada paciente se simula bajo el protocolo C28 estándar (6~ciclos, 30~dosis,
+horizonte $T = 300$~días) para clasificar su fenotipo clínico de referencia.
+El integrador empleado es \texttt{scipy.integrate.solve\_ivp} con método
+\texttt{BDF} (obligatorio por la rigidez del sistema, $\lambda/\rho_1
+\approx 10^4$) y tolerancias $\text{rtol} = 10^{-8}$, $\text{atol} = 10^{-10}$.
+Las 500 simulaciones son independientes y se ejecutan en paralelo con 12
+trabajadores mediante \texttt{ProcessPoolExecutor}.
+
+\subsection{Protocolos de dosificación evaluados}
+
+Se evalúan tres protocolos clínicos de referencia más el protocolo óptimo
+identificado por el mejor algoritmo (Tabla~\ref{tab:protocolos}).
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{l X c c c}
+\toprule
+Protocolo & Descripción & Dosis &
+Última & $T$ \\
+\midrule
+C28 (6 ciclos) & 5 días ON / 23 OFF  & 30 & día 144 & 300 d \\
+ID14           & Fijo cada 14 días   & 30 & día 406 & 730 d \\
+ID21           & Fijo cada 21 días   & 30 & día 609 & 730 d \\
+SA óptimo      & Variable (7--33 d)  & 30 & día 523 & 730 d \\
+\bottomrule
+\end{tabularx}
+\caption{Protocolos evaluados en la comparación clínica final sobre
+$N = 500$ pacientes con $T = 730$~días.}
+\label{tab:protocolos}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Métricas de evaluación clínica}\label{sec:exp_metricas}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La comparación final se realiza sobre los 500 pacientes con horizonte
+$T = 730$~días y tolerancias $\text{rtol} = 10^{-6}$, $\text{atol} = 10^{-8}$.
+Se emplean tres métricas clínicas:
+
+\begin{description}[leftmargin=2em, itemsep=8pt]
+  \item[$v_T(730)$] Volumen tumoral final normalizado.
+    Fracción del volumen al final de los 2~años respecto al inicial.
+    Valores menores que 1 indican reducción neta.
+
+  \item[$\text{TTP}_\infty$] Tasa de pacientes sin progresión.
+    Proporción de pacientes con $\text{TTP} = T$, es decir, que nunca
+    alcanzan el doble del volumen inicial. Indicador del control de la
+    enfermedad.
+
+  \item[$I_{\min}$] Mínimo de CD8$^+$ durante el tratamiento.
+    Valor mínimo de $I(t)$ en $[0, T]$. Indicador de toxicidad
+    inmunológica: valores bajos señalan supresión de la respuesta
+    antitumoral inducida por TMZ.
+\end{description}
+
+Las simulaciones finales se ejecutan en paralelo con 6~trabajadores.
+El tiempo total de evaluación de los 500 pacientes por protocolo fue
+de $\approx 3$~minutos.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Análisis de sensibilidad global}\label{sec:exp_sensibilidad}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Se calculan índices de Sobol de primer orden aproximados
+$S_1^{(k)} \approx r_S^2(\theta_k, m)$, donde $r_S$ es el coeficiente de
+correlación de Spearman entre el $k$-ésimo parámetro y la métrica de salida
+$m \in \{r, \text{TTP}\}$. Esta aproximación subestima los efectos de
+interacción pero identifica adecuadamente los parámetros de mayor influencia
+individual \cite{Saltelli2010}. Se reportan los índices para la razón de
+respuesta $r$ y el tiempo hasta progresión TTP.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Subcohorte representativa y validación estadística}
+\label{sec:exp_proxy}
+% ─────────────────────────────────────────────────────
+
+Evaluar $\mathcal{J}(\mathbf{u})$ sobre los 500 pacientes en cada iteración
+del optimizador sería computacionalmente inviable. Se selecciona una subcohorte
+representativa de $N_p = 250$ pacientes mediante muestreo estratificado
+que garantiza un mínimo de 30~pacientes por categoría de respuesta primaria
+(respondedor, estable, no respondedor) y los puestos restantes distribuidos
+proporcionalmente.
+
+\subsection{Validación estadística de la subcohorte}
+\label{sec:resultados_proxy}
+
+La representatividad se verifica mediante el test de Mann-Whitney~U
+\cite{Mann1947}, adecuado dado que las distribuciones no son normales
+(confirmado por Shapiro-Wilk). Se contrasta la hipótesis nula de que la
+subcohorte y la cohorte completa provienen de la misma distribución para
+las cuatro métricas: razón de respuesta $r$, fracción resistente $f_R$,
+puntaje inmune $I(T)$ y tiempo hasta progresión TTP. La subcohorte se considera
+válida si ninguna métrica rechaza $H_0$ a nivel $\alpha = 0.05$ en ninguna
+de las 20 semillas.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Protocolo de comparación experimental}\label{sec:exp_protocolo}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Para comparar los métodos con validez estadística se adoptan tres etapas
+secuenciales que permiten evaluar tanto el rendimiento relativo entre
+algoritmos como la calidad absoluta del mejor protocolo encontrado.
+
+\begin{enumerate}[leftmargin=2em, itemsep=6pt]
+
+  \item Evaluación de protocolos de referencia. Antes de la
+    optimización se evalúa $\mathcal{J}$ para C28, ID14 e ID21 con la
+    misma subcohorte representativa y tolerancias de optimización
+    ($\text{rtol} = 10^{-4}$, $\text{atol} = 10^{-6}$), proporcionando
+    la línea base de mejora.
+
+  \item Múltiples corridas independientes. Cada método se ejecuta
+    $R = 1$ vez con semilla distinta,
+    obteniendo una realización de $J_r^*$ por método.
+
+  \item Validación en cohorte completa. El protocolo óptimo del
+    mejor método se re-evalúa sobre los 500~pacientes con tolerancias de
+    alta precisión ($\text{rtol} = 10^{-6}$, $\text{atol} = 10^{-8}$).
+    La discrepancia relativa entre la evaluación con subcohorte y la
+    evaluación completa se reporta como:
+    \[
+      \delta =
+      \frac{|\mathcal{J}_{\text{full}} - \mathcal{J}_{\text{sub}}|}
+           {\mathcal{J}_{\text{sub}}}
+      \times 100\%.
+    \]
+
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Análisis estadístico}\label{sec:exp_estadistica}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La comparación entre métodos se realiza con pruebas no paramétricas. El procedimiento
+tiene tres etapas.
+
+\paragraph{1. Prueba global de Kruskal-Wallis \cite{Kruskal1952}.}
+Contrasta $H_0$: las distribuciones de $J^*$ de los tres métodos son
+idénticas. El estadístico es:
+\[
+  H = \frac{12}{n(n+1)}\sum_{i=1}^{3}\frac{R_i^2}{n_i} - 3(n+1),
+\]
+donde $n = 15$, $n_i = 5$, $R_i$ = suma de rangos del método $i$.
+Si $p < 0.05$ se rechaza $H_0$ y se procede con comparaciones por pares.
+
+\paragraph{2. Mann-Whitney con corrección de Bonferroni.}
+Para cada par $(A,B)$ se aplica Mann-Whitney~U \cite{Mann1947} con corrección
+de Bonferroni ($p_{\text{corr}} = \min(3\,p,\, 1)$ para $\binom{3}{2} = 3$
+comparaciones). Se declara diferencia significativa si $p_{\text{corr}} < 0.05$.
+
+\paragraph{3. Intervalos de confianza bootstrap \cite{Efron1979}.}
+Para cada método se estima el intervalo de confianza al 95\% para la media
+de $J^*$ mediante bootstrap no paramétrico con $B = 10{,}000$ remuestras:
+$[\hat{q}_{0.025},\; \hat{q}_{0.975}]$ de $\{\hat{\mu}_b\}_{b=1}^B$.
+
+
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Entorno computacional}\label{sec:exp_computo}
+% ─────────────────────────────────────────────────────────────────────────────
+
+
+Todos los experimentos se ejecutaron en el entorno de hardware y software
+resumido en la Tabla~\ref{tab:entorno}.
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Componente & Especificación \\
+\midrule
+Equipo            & MacBook Pro (2019) \\
+Procesador        & Intel Core i9-9980HK (8~núcleos físicos / 16~lógicos; frecuencia base 2.4~GHz, Turbo Boost hasta 5.0~GHz) \\
+Memoria RAM       & 32~GB DDR4 a 2667~MHz \\
+GPU               & AMD Radeon Pro 5500M, 4~GB GDDR6 (no utilizada: el solver BDF es una rutina secuencial que no admite aceleración por GPU) \\
+Sistema operativo & Windows~10 \\
+Intérprete        & Python~3.13 \\
+Bibliotecas       & \texttt{scipy} (integración ODE, muestreo LHS, optimización), \texttt{numpy}, \texttt{pandas}, \texttt{scikit-learn}, \texttt{pymoo} (PSO) \\
+Paralelización    & \texttt{joblib} con \textit{backend} \texttt{loky}, sobre 6~núcleos \\
+\bottomrule
+\end{tabularx}
+\caption{Entorno computacional (hardware y software) empleado en los experimentos.}
+\label{tab:entorno}
+\end{table}
+
+\subsection{Complejidad computacional y estrategia de reducción}
+
+El costo total de la optimización es
+$C_{\text{total}} = N_{\text{eval}} \times N_p \times C_{\text{ODE}}$.
+Con tolerancias de optimización ($\text{rtol}=10^{-4}$) y $N_p=250$,
+el tiempo por evaluación oscila entre $\approx 0.10$~s (DE) y $\approx 0.018$~s
+(SA, donde muchas iteraciones rechazan soluciones por penalización antes de
+integrar). La Tabla~\ref{tab:complejidad} resume los tiempos medidos
+por corrida y su proyección a la cohorte completa.
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{l c X c c}
+\toprule
+Método & $N_{\text{eval}}$ & Tiempo medido ($N_p=250$) &
+Factor reducción & Tiempo full (est.) \\
+\midrule
+DE  &     55   & $\approx 0.4$~h    & $2\times$ & $\approx 0.8$~h \\
+PSO &  3\,000  & $\approx 12.8$~h   & $2\times$ & $\approx 26$~h \\
+SA  & 18\,001  & $\approx 22.1$~h   & $2\times$ & $\approx 44$~h \\
+\bottomrule
+\end{tabularx}
+\caption{Complejidad computacional por método con subcohorte representativa
+($N_p = 250$) y tiempo estimado con cohorte completa ($N_p = 500$).}
+\label{tab:complejidad}
+\end{table}
+
+La evaluación final sobre los 500~pacientes (comparación clínica) se realiza
+una sola vez por protocolo en $\approx 3$~min.
+
+% ============================================================
+% Capítulo 5: Resultados y Discusión
+% ============================================================
+
+\chapter{Resultados y Discusión}
+\label{chap:resultados}
+
+Este capítulo presenta los resultados obtenidos en cada etapa del
+pipeline computacional: la caracterización de la cohorte virtual, el
+análisis de sensibilidad paramétrica, la comparación de los algoritmos
+de optimización y la evaluación final del protocolo óptimo frente a
+las referencias clínicas. Cada sección discute la interpretación
+biológica y las limitaciones asociadas a los resultados.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Caracterización de la cohorte virtual}\label{sec:res_cohorte}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Tras simular los 500 pacientes virtuales bajo el protocolo C28 estándar,
+la cohorte quedó distribuida en tres grupos clínicos primarios
+(Figura~\ref{fig:response_distribution}):
+
+\begin{table}[htbp]
+\centering
+\caption{Distribución de fenotipos en la cohorte virtual ($N=500$).}
+\label{tab:distribucion_cohorte}
+\begin{tabular}{lrr}
+\toprule
+Grupo & Pacientes & Porcentaje \\
+\midrule
+Respondedores   & 286 & 57.2\,\% \\
+Estables        & 130 & 26.0\,\% \\
+No respondedores &  84 & 16.8\,\% \\
+\midrule
+Total  & 500 & 100.0\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El 57.2\,\% de los pacientes respondió al tratamiento C28 con una
+reducción tumoral superior al 50\,\%. Un 16.8\,\% mostró progresión
+significativa, representando la población de mayor riesgo y el objetivo
+principal del protocolo optimizado.
+
+Considerando el modificador inmunológico y de resistencia, los fenotipos
+más frecuentes fueron: \textit{responder\_immunecold} (38.2\,\%,
+$n=191$), \textit{responder\_immunecold\_resistant} (19.0\,\%, $n=95$)
+y \textit{non\_responder\_immunecold\_resistant} (16.8\,\%, $n=84$).
+La ausencia de fenotipos \textit{immune-hot} indica que, bajo los
+parámetros calibrados, la mayoría de los gliomas de bajo grado presenta
+un microambiente tumoral inmunosupresor, consistente con la literatura
+\cite{Belcaid2016}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.65\textwidth]{figures/response_distribution.png}
+  \caption{Distribución de fenotipos de respuesta en la cohorte de 500
+           pacientes virtuales simulados bajo el protocolo C28 estándar.}
+  \label{fig:response_distribution}
+\end{figure}
+
+\subsection{Análisis de supervivencia (Kaplan-Meier virtual)}
+
+El estimador de Kaplan-Meier se construye sobre los 500 pacientes virtuales
+definiendo como evento la primera vez que el volumen tumoral
+normalizado duplica su valor inicial, $v_T(t) \geq 2\,v_T(0)$, y como
+censura el final del horizonte de simulación ($T = 730$~días)
+para los pacientes que no alcanzan ese umbral. La
+Figura~\ref{fig:kaplan_meier} muestra la función de supervivencia
+$\hat{S}(t)$ resultante, con las siguientes características destacables:
+
+\begin{itemize}[itemsep=3pt]
+  \item Fase plana inicial ($0 \leq t \lesssim 521$~días):
+        la curva permanece en $\hat{S}(t) = 1$ sin ningún evento.
+        El protocolo C28 mantiene control tumoral completo en todos los
+        pacientes durante la fase de tratamiento activo (últimas dosis
+        alrededor del día 144) y durante un período extendido de
+        vigilancia posterior.
+
+  \item Fase de eventos tardíos ($521 \leq t \leq 724$~días):
+        los 58 pacientes que progresan lo hacen exclusivamente dentro de
+        esta ventana de 203~días.  El TTP medio de los pacientes que
+        progresan es de 637.6~días (mediana 636.4~días, rango 521--724~días),
+        indicando que todas las recaídas son tardías y se concentran en
+        el tramo final del horizonte de observación.
+
+  \item Valor terminal: $\hat{S}(730) = 442/500 = 0.884$
+        (88.4\,\% de los pacientes libres de progresión al cierre).
+        La mediana de TTP no se alcanza dentro del horizonte, lo que
+        indica que más de la mitad de la cohorte no progresa.
+
+  \item Concentración en no respondedores: las 58 progresiones
+        pertenecen íntegramente al subgrupo de no respondedores ($n=84$).
+        Los 26 no respondedores restantes presentan crecimiento significativo
+        ($v_T(730) \geq 1.5\,v_T(0)$) pero sin llegar a la duplicación
+        dentro del horizonte; sus curvas de tumor continúan en ascenso,
+        por lo que en un seguimiento más largo también progresarían.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figures/kaplan_meier.png}
+  \caption{Curvas de Kaplan-Meier virtuales por grupo clínico bajo
+           el protocolo C28. Evento: $v_T(t) \geq 2\,v_T(0)$.}
+  \label{fig:kaplan_meier}
+\end{figure}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% Sección: Análisis de sensibilidad global
+% Insertar en el capítulo de Resultados y Discusión
+% ─────────────────────────────────────────────────────────────────────────────
+
+\section{Análisis de sensibilidad global}\label{sec:resultados_sensibilidad}
+
+El análisis de sensibilidad global tiene por objeto identificar qué
+parámetros del modelo ejercen mayor influencia sobre los resultados clínicos
+de la cohorte virtual, cuantificando la fracción de variabilidad del
+desenlace que puede atribuirse a la variación de cada parámetro de forma
+individual.
+
+\subsection{Metodología del análisis}\label{subsec:sobol_metodologia}
+
+Se calculan índices de Sobol de primer orden aproximados mediante la
+estimación $\hat{S}_1^{(k)} \approx r_S^2(\theta_k,\, m)$, donde $r_S$
+denota el coeficiente de correlación de Spearman entre el $k$-ésimo
+parámetro y la métrica de desenlace $m$ \cite{Saltelli2010}. Esta
+aproximación es válida bajo el supuesto de efectos aditivos; subestima los
+efectos de interacción de orden superior que un diseño Saltelli con muestreo
+dedicado capturaría mediante el índice total $S_T$. Su uso en este trabajo
+es apropiado para la priorización de parámetros, no para la
+cuantificación absoluta de varianza. El análisis se realiza sobre las dos
+métricas principales: la razón de respuesta $r = \vT(T)/\vT(0)$ y el tiempo
+hasta progresión TTP.
+
+\subsection{Sensibilidad sobre la razón de respuesta}\label{subsec:sobol_r}
+
+La Figura~\ref{fig:sobol_r} muestra los índices $\hat{S}_1$ para los 16
+parámetros variables, ordenados de mayor a menor, con el umbral de relevancia
+$S_1 > 0.05$ marcado como referencia.
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.82\linewidth]{figures/sobol_response_ratio}
+  \caption{Índices de Sobol de primer orden aproximados para la razón de
+  respuesta $r = \vT(730)/\vT(0)$. Las barras azul oscuro corresponden a
+  los parámetros que superan el umbral $S_1 > 0.05$ (línea roja punteada).
+  Estimación basada en la correlación de Spearman al cuadrado sobre la
+  cohorte de 500 pacientes virtuales.}
+  \label{fig:sobol_r}
+\end{figure}
+
+Tres parámetros concentran prácticamente toda la variabilidad explicable
+por efectos individuales:
+
+\begin{itemize}[leftmargin=2em, itemsep=5pt]
+  \item $\rho_2$ con $\hat{S}_1 \approx 0.60$: la tasa de proliferación de
+    las células resistentes es con diferencia el parámetro más influyente.
+    Un único parámetro explica el 60\,\% de la variabilidad de la respuesta
+    al TMZ en la cohorte virtual. Este resultado tiene una interpretación
+    clínica directa: la agresividad del fenotipo resistente es el factor
+    que más determina si un paciente responderá o no al tratamiento,
+    por encima de la sensibilidad farmacodinámica inmediata.
+
+  \item $\psi$ con $\hat{S}_1 \approx 0.16$: la susceptibilidad alquilante
+    de las células sensibles aporta un 16\,\% adicional de varianza. Este
+    parámetro refleja la capacidad intrínseca del fármaco de dañar el ADN
+    tumoral, que varía entre pacientes según el estado de reparación del ADN
+    y la expresión de MGMT.
+
+  \item $\tau$ con $\hat{S}_1 \approx 0.05$: la tasa de clearance de
+    células dañadas está justo en el umbral de relevancia. Su influencia
+    es modesta en comparación con los dos primeros, pero estadísticamente
+    no despreciable.
+\end{itemize}
+
+La suma de los índices de los tres parámetros dominantes es
+$\hat{S}_1^{\rho_2} + \hat{S}_1^{\psi} + \hat{S}_1^{\tau} \approx 0.81$,
+lo que sugiere que el modelo es casi reducible a un sistema de tres parámetros
+en lo que respecta a la predicción de la respuesta. El 19\,\% restante de
+varianza correspondería a efectos de interacción entre parámetros y a
+contribuciones individuales de los 13 parámetros restantes, que están todos
+por debajo del umbral.
+
+
+
+\subsection{Sensibilidad sobre el tiempo hasta progresión}\label{subsec:sobol_ttp}
+
+La Figura~\ref{fig:sobol_ttp} muestra los índices $\hat{S}_1$ para la
+métrica TTP.
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.82\linewidth]{figures/sobol_ttp}
+  \caption{Índices de Sobol de primer orden aproximados para el tiempo
+  hasta progresión (TTP). La reducción general de los índices respecto
+  a la Figura~\ref{fig:sobol_r} se debe al elevado número de observaciones
+  censuradas en el límite $\text{TTP} = T = 730$~días.}
+  \label{fig:sobol_ttp}
+\end{figure}
+
+$\rho_2$ es el único parámetro que supera el umbral, con
+$\hat{S}_1 \approx 0.30$, pero la fracción explicada es la mitad de la
+observada para la razón de respuesta. Todos los demás parámetros están por
+debajo del umbral.
+
+\paragraph{Efecto de la censura en el TTP.}
+La reducción generalizada de los índices de sensibilidad para TTP tiene
+una explicación estadística directa: 442 de los 500 pacientes virtuales
+(88.4\,\%) no alcanzan el criterio de progresión ($\vT(t) > 2\,\vT(0)$)
+en el horizonte de 730~días bajo el protocolo C28. Para estos pacientes
+se asigna $\text{TTP} = 730$~días, lo que introduce una gran acumulación de
+empates en el límite superior de la variable. La correlación de Spearman
+--- y, por tanto, el índice $\hat{S}_1$ --- pierde sensibilidad cuando la
+variable de desenlace tiene tanta masa concentrada en un único valor, porque
+la varianza queda artificialmente comprimida.
+
+
+
+\subsection{Síntesis del análisis de sensibilidad}\label{subsec:sobol_sintesis}
+
+Los resultados del análisis de sensibilidad revelan dos hallazgos de interés
+para la interpretación del modelo y para la práctica clínica. Primero,
+la variabilidad de la respuesta al TMZ en la cohorte virtual está
+fuertemente dominada por $\rho_2$: la tasa de proliferación de las células
+resistentes, que en el modelo refleja la agresividad intrínseca del fenotipo
+mesenquimal, determina en mayor medida el desenlace del tratamiento que la
+propia sensibilidad farmacodinámica inmediata al fármaco. Segundo, la
+métrica TTP requiere ajustes metodológicos antes de poder emplearse
+como criterio de sensibilidad, por el elevado grado de censura en el horizonte
+de simulación actual.
+
+
+% ============================================================
+\section{Optimización del protocolo de dosificación}
+\label{sec:resultados_optimizacion}
+% ============================================================
+
+La Figura~\ref{fig:convergencia} muestra las curvas de convergencia
+de la corrida única ejecutada para cada uno de los tres métodos.
+DE converge rápidamente en tan solo 12~generaciones
+($\approx 55$ evaluaciones) hasta $\mathcal{J} = 0.3103$, partiendo de
+una solución semilla basada en el protocolo ID21 con $\mathcal{J} = 0.3224$.
+PSO inicia desde $\mathcal{J} \approx 0.41$ (primera solución factible tras
+la fase de penalización) y desciende progresivamente hasta
+$\mathcal{J} = 0.3190$ a lo largo de $\approx 65$ iteraciones registradas,
+sin llegar a superar las líneas de referencia clínica (ID21, ID14).
+SA parte de $\mathcal{J} \approx 0.38$ y converge de forma gradual y monótona
+hasta $\mathcal{J} = 0.3048$ a lo largo de 18\,001 evaluaciones; la fase de
+descenso más rápido ocurre entre las iteraciones 80 y 100, tras lo cual
+la mejora se vuelve marginal.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/convergence_overlay.png}
+  \caption{Curvas de convergencia ($\mathcal{J}$ vs.\ iteración) para
+           los tres métodos con $N_p=250$. Se representa el mejor
+           $\mathcal{J}$ acumulado, actualizado cada vez que el optimizador
+           encuentra una solución más favorable. Las primeras iteraciones con
+           penalización extrema ($\mathcal{J} \gg 2$) se omiten para
+           facilitar la lectura; las líneas discontinuas indican los
+           protocolos de referencia ID21 e ID14.}
+  \label{fig:convergencia}
+\end{figure}
+
+\subsection{Comparación estadística entre métodos}
+
+La Tabla~\ref{tab:method_summary} resume el desempeño de los tres
+métodos con $N_p = 250$:
+
+\begin{table}[htbp]
+\centering
+\caption{Desempeño de los métodos metaheurísticos.}
+\label{tab:method_summary}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{l c c c c}
+\toprule
+Método & $\mathcal{J}^*$ (proxy) &
+Mejora vs C28 & Evals. & Tiempo (h) \\
+\midrule
+SA  & 0.3048 & 69.8\,\% & 18\,001 & 22.1 \\
+DE  & 0.3103 & 69.3\,\% &     55  &  0.4 \\
+PSO & 0.3190 & 68.4\,\% &  3\,000 & 12.8 \\
+\bottomrule
+\end{tabularx}
+\smallskip
+
+{\footnotesize SA = Recocido Simulado, DE = Evolución Diferencial,
+PSO = Enjambre de Partículas. Mejora relativa calculada respecto
+a C28 ($\mathcal{J}_{\text{C28}} = 1.0109$) sobre la subcohorte.
+Tiempos medidos en CPU Intel Core i9-9980HK.}
+\end{table}
+
+La Figura~\ref{fig:boxplot} muestra, para cada método, la distribución
+de los valores $\mathcal{J}$ registrados a lo largo del historial de
+convergencia (valores con penalización extrema excluidos), junto con la
+línea horizontal que marca el óptimo alcanzado $\mathcal{J}^*$. Cada
+panel emplea su propia escala vertical para evidenciar el rango de
+exploración característico: DE converge en un rango estrecho
+($0.310$--$0.322$, solo 12~iteraciones útiles), SA explora de
+forma más amplia ($0.305$--$0.378$) antes de estabilizarse, y PSO
+presenta la mayor dispersión ($0.319$--$0.513$), lo que refleja
+la naturaleza estocástica de su búsqueda por enjambre. En todos los
+casos $\mathcal{J}^*$ queda por debajo de ID21 ($\mathcal{J}=0.3224$)
+e ID14 ($\mathcal{J}=0.3293$), confirmando que la optimización supera
+a los esquemas clínicos de espaciado fijo. SA obtiene el menor
+$\mathcal{J}^*$ (0.3048), seguido de DE (0.3103) y PSO (0.3190);
+sin embargo, con una única corrida por método no puede establecerse
+significancia estadística entre ellos.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/boxplot_comparison.png}
+  \caption{Distribución del mejor $\mathcal{J}$ acumulado a lo largo
+           del historial de convergencia.
+           Cada punto representa el mínimo de $\mathcal{J}$ encontrado
+           hasta esa iteración; la secuencia es monótonamente decreciente
+           y finaliza en $\mathcal{J}^*$ (línea horizontal).
+           Se excluyen iteraciones con penalización extrema
+           ($\mathcal{J}>2$). Las líneas de referencia corresponden a
+           ID21 ($\mathcal{J}=0.3224$) e ID14 ($\mathcal{J}=0.3293$).
+           Las escalas verticales son independientes por panel.}
+  \label{fig:boxplot}
+\end{figure}
+
+\subsection{Protocolo SA óptimo}
+
+El mejor protocolo identificado corresponde a la corrida de SA con
+$\mathcal{J}^* = 0.3048$ sobre la subcohorte de $N_p = 250$ pacientes.
+Al evaluar este protocolo sobre los 500 pacientes con alta precisión
+($\text{rtol}=10^{-6}$) se obtiene $\mathcal{J}_{\text{full}} = 0.2993$,
+una discrepancia de $\delta = 1.8$\,\% respecto al valor del proxy.
+El protocolo consiste en 30 dosis distribuidas entre los días 2 y 512,
+con intervalos entre dosis variables en el rango 6--38~días y una media
+de 17.6~días (Figura~\ref{fig:schedule_comparison}).
+
+El protocolo presenta tres fases distinguibles:
+\begin{enumerate}[leftmargin=2em, itemsep=4pt]
+  \item Fase de inducción (días 2--113): cinco dosis con
+        intervalos amplios de 17--33~días, que establecen el nivel
+        inicial de supresión tumoral sin sobrecargar la inmunidad.
+  \item Fase de mantenimiento intensivo (días 113--369):
+        catorce dosis con ritmo de 7--24~días (media 14~días), que
+        aprovecha la ventana de reversión de resistencia
+        ($1/\beta \approx 10$~días) para reducir progresivamente la
+        masa tumoral residual.
+  \item Fase de consolidación (días 369--512): once dosis
+        con espaciado variable de 6--38~días (media 19~días), que
+        mantiene el control sobre la población residual con menor
+        intensidad de exposición.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/dose_schedule_comparison.png}
+  \caption{Esquemas de dosificación: ID21 (arriba), SA (centro). Cada marca vertical representa
+           una dosis administrada.}
+  \label{fig:schedule_comparison}
+\end{figure}
+
+% ============================================================
+\section{Comparación clínica de protocolos}
+\label{sec:resultados_comparacion}
+% ============================================================
+
+La Tabla~\ref{tab:comparacion_protocolos} y la
+Figura~\ref{fig:protocol_comparison} presentan los resultados de los
+cuatro protocolos evaluados sobre los 500 pacientes con horizonte de
+2~años ($T = 730$~días):
+
+\begin{table}[htbp]
+\centering
+\caption{Comparación de métricas clínicas por protocolo ($N=500$ pacientes,
+         $T=730$~días). $v_T(730)$: volumen tumoral normalizado al final;
+         TTP$_\infty$: porcentaje sin progresión; $I_{\min}$: mínimo CD8$^+$.}
+\label{tab:comparacion_protocolos}
+\begin{tabular}{lcccc}
+\toprule
+Protocolo & $\bar{v}_T(730)$ & Mediana &
+TTP$_\infty$ (\%) & $\bar{I}_{\min}$ \\
+\midrule
+C28 (6 ciclos)  & $0.9880 \pm 1.607$ & 0.4081 & 88.4\,\% & $0.02057$ \\
+ID14 (30 dosis) & $0.3226 \pm 0.225$ & 0.2882 & 100.0\,\% & $0.02078$ \\
+ID21 (30 dosis) & $0.3161 \pm 0.197$ & 0.2967 & 100.0\,\% & $0.02064$ \\
+SA óptimo & $\mathbf{0.2993 \pm 0.190}$ & 0.2788 &
+                   100.0\,\% & $\mathbf{0.02064}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Los resultados revelan que la mayor brecha se encuentra entre C28
+y cualquier protocolo de dosis extendidas. El paso de C28 a ID21
+representa una reducción del 68.0\,\% en el volumen tumoral medio, mientras
+que la mejora adicional de ID21 al protocolo SA óptimo es de solo el
+5.33\,\%. Esto indica que el principal factor de mejora es la
+extensión de la duración del tratamiento (de 144 a $\sim$500 días), no la
+forma exacta del esquema.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.90\textwidth]{figures/protocol_comparison.png}
+  \caption{Comparación de los cuatro protocolos para las tres métricas
+           clínicas: $v_T(730)$ (izquierda), TTP (centro) e $I_{\min}$
+           (derecha), desglosado por grupo clínico.}
+  \label{fig:protocol_comparison}
+\end{figure}
+
+\subsection{Control de la enfermedad}
+
+Respecto al tiempo al progreso, C28 deja al 11.6\,\% de los pacientes
+con progresión documentada ($n = 58$, todos pertenecientes al grupo de
+no respondedores). Los tres protocolos de dosis extendidas alcanzan
+100\,\% de pacientes libres de progresión, incluida la
+totalidad de los 84 no respondedores que bajo C28 progresarían.
+
+Este resultado es clínicamente relevante: los no respondedores bajo C28
+presentan $\bar{v}_T = 3.784 \pm 2.353$ (crecimiento del 278\,\%
+respecto al volumen inicial), mientras que bajo SA alcanzan
+$\bar{v}_T = 0.402 \pm 0.200$ (reducción del 59.8\,\%). La extensión
+del tratamiento \textit{rescata completamente} a este subgrupo de
+mayor riesgo.
+
+\subsection{Análisis por grupo clínico}
+
+\begin{table}[htbp]
+\centering
+\caption{Volumen tumoral medio $\bar{v}_T(730)$ por grupo clínico
+         y protocolo.}
+\label{tab:por_grupo}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{X c c c c}
+\toprule
+Grupo & C28 & ID14 & ID21 & SA \\
+\midrule
+Respondedores ($n=286$)   & $0.254$ & $0.200$ & $0.227$ & $0.214$ \\
+Estables ($n=130$)        & $0.797$ & $0.424$ & $0.442$ & $0.421$ \\
+No respondedores ($n=84$) & $3.784$ & $0.584$ & $0.426$ & $\mathbf{0.402}$ \\
+\bottomrule
+\end{tabularx}
+\smallskip
+
+{\footnotesize Valores reportados como $\bar{v}_T(730)$ (media sobre el grupo).
+Las desviaciones estándar se omiten por espacio; SA óptimo = Recocido
+Simulado. En negrita: mejor resultado por grupo.}
+\end{table}
+
+El protocolo SA óptimo supera a ID21 principalmente en el grupo de
+estables (4.7\,\% de mejora) y no respondedores
+(5.7\,\% de mejora). Para los respondedores la diferencia es de 5.8\,\%.
+Esta mejora modesta pero consistente en todos los grupos sugiere que el
+optimizador ha encontrado una temporización que aprovecha de forma más
+eficiente la dinámica de reversión de resistencia.
+
+% ============================================================
+\section{Robustez del protocolo óptimo}
+\label{sec:resultados_robustez}
+% ============================================================
+
+El protocolo SA óptimo tiene tiempos de dosis continuos
+(e.g., días 5.09, 37.54, 58.76, \ldots). Para evaluar su
+viabilidad clínica, se realizó el experimento de redondeo a
+días enteros.
+
+La degradación del desempeño al redondear es de +0.051\,\% en
+el volumen tumoral medio, estadísticamente indistinguible de cero.
+Todos los indicadores clínicos (control de enfermedad, perfil inmune)
+permanecen idénticos. El protocolo redondeado es por tanto
+directamente implementable en un entorno clínico sin pérdida
+apreciable de eficacia.
+
+% ============================================================
+\section{Discusión}
+\label{sec:discusion}
+% ============================================================
+
+Los resultados de este trabajo apuntan a una conclusión central:
+la duración del tratamiento es el principal determinante del
+control tumoral en LGG bajo TMZ. El paso de 6 ciclos C28 (última
+dosis día 144) a esquemas de 30 dosis extendidas (última dosis
+$\sim$días 400--523) produce una reducción del 68\,\% en la carga
+tumoral media, con control completo de la progresión.
+
+La ganancia adicional de la optimización metaheurística respecto a
+ID21 (5.33\,\%) es real pero modesta, e indica que la temporización
+precisa de las dosis ---dentro del margen biológicamente razonable
+definido por la dinámica de reversión $\beta$--- tiene un efecto de
+segundo orden comparado con la decisión de extender la duración del
+tratamiento.
+
+\subsection{Validez del enfoque de optimización}
+
+Un aspecto metodológico relevante es que la función objetivo
+$\mathcal{J}(\mathbf{u})$ se evalúa sobre un modelo mecanístico
+(sistema de EDOs), no sobre datos de la cohorte. Esto implica que
+el optimizador no puede sobreajustarse a patrones epidemiológicos
+del CSV de pacientes: cada evaluación de $\mathcal{J}$ resuelve
+el sistema biofísico completo con los parámetros del paciente,
+produciendo trayectorias deterministas. La convergencia a intervalos
+de $\sim$17--21 días es una consecuencia de la dinámica del modelo,
+no un artefacto de los datos.
+
+La limitación principal es la incertidumbre en la
+identificabilidad paramétrica: los parámetros del modelo fueron
+estimados bajo el protocolo C28, y su extrapolación a horizontes de
+730~días y esquemas de dosificación muy distintos introduce
+incertidumbre que solo datos clínicos longitudinales adicionales
+podrían reducir.
+
+\subsection{Implicaciones para el diseño de ensayos clínicos}
+
+Los resultados de este trabajo generan dos hipótesis clínicas
+comprobables:
+\begin{enumerate}[leftmargin=2em, itemsep=4pt]
+  \item Hipótesis de duración: un ensayo clínico aleatorizado
+        que compare C28 (6 ciclos) vs. ID21 (30 dosis, $\sim$2 años)
+        debería mostrar una mejora sustancial en supervivencia libre
+        de progresión, consistente con la diferencia de 68\,\% en
+        $v_T$ predicha por el modelo.
+  \item Hipótesis de temporización: dentro de los esquemas
+        de dosis extendidas, un protocolo con intervalos variables
+        ajustados al fenotipo individual (intervalos cortos al inicio,
+        largos al final) debería superar en $\sim$5\,\% a un esquema
+        fijo ID21 estándar.
+\end{enumerate}
+
+La segunda hipótesis abre la puerta a un diseño de ensayo
+\textit{adaptativo} en el que los tiempos de dosis se ajustan con base
+en imágenes de resonancia magnética periódicas, guiadas por el modelo
+ODE calibrado para cada paciente.

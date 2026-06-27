@@ -1,0 +1,110 @@
+ 
+%===================================================================================
+% Chapter: Estado del Arte
+%===================================================================================
+
+\makeatletter
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname\quad}
+\makeatother
+
+\chapter{Estado del Arte}\label{chapter:estadoarte}
+%===================================================================================
+
+Este capítulo sintetiza avances recientes en modelado matemático de LGG (gliomas de grado bajo) mediante el tratamiento con temozolomida (TMZ), con énfasis en la heterogeneidad celular, los mecanismos de persistencia y resistencia y la integración del microambiente inmune. Se discuten limitaciones de trabajos previos y se propone un marco conceptual que permita evaluar estrategias de dosificación mediante ensayos clínicos virtuales.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Modelos matemáticos del crecimiento tumoral}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Trabajos pioneros, como el de Jenner et al.\ (2024), propusieron un modelo basado en ecuaciones diferenciales ordinarias para representar la acción de la TMZ sobre el volumen tumoral, suponiendo igualmente un comportamiento celular homogéneo. Este enfoque permitió describir la relación entre la dosis del fármaco y la reducción de la carga tumoral, pero no consideraba la diversidad fenotípica ni los mecanismos de resistencia adquirida.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Farmacocinética de la TMZ}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Para modelar el efecto de la TMZ, es esencial comprender su comportamiento en el organismo. Estudios farmacocinéticos realizados por Ostermann et al.\ (2004) confirmaron que la TMZ tiene una vida media corta ($\approx 1.8$--$2$ horas) y una excelente penetración en el líquido cefalorraquídeo. Esta dinámica de decaimiento rápido es la base de la ecuación de efecto farmacológico $dE/dt = -\lambda E$, donde $\lambda$ se calibra según el aclaramiento plasmático observado en pacientes.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Heterogeneidad tumoral y resistencia a TMZ}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La literatura reciente revela que la resistencia a TMZ en LGG involucra heterogeneidad fenotípica. En particular, se han caracterizado poblaciones persistentes: células que sobreviven al tratamiento entrando en una fase de crecimiento muy lento o latente, para luego dar origen a células resistentes. Rabé et al.\ (2020) identificaron un estado transitorio con rasgos de tolerancia en líneas celulares de glioblastoma tras exposición a TMZ;
+Posteriormente, 
+modelos como el de Valero et al.\ (2024)
+ incorporaron la heterogeneidad celular, distinguiendo entre subpoblaciones
+  \emph{sensibles}, \emph{persistentes} y \emph{resistentes}.
+   Esta distinción fue crucial para reproducir la dinámica observada 
+   clínicamente: tras una exposición prolongada al fármaco, una fracción
+    de células entra en un estado de latencia reversible (persistente),
+     que puede conducir a la resistencia irreversible bajo nuevas exposiciones.
+      Simulando esquemas de dosis diferentes encontraron que protocolos con descansos 
+      prolongados postergaban significativamente la aparición de resistencia y aumentaban la supervivencia simulada. Esto concuerda con estudios experimentales que proponen a los persistentes como clave en la resistencia.
+
+No obstante, estos modelos seguían considerando al tumor como un sistema aislado, 
+sin contemplar las complejas interacciones con el microambiente,
+ en particular con el sistema inmunitario. Dado que la respuesta 
+ inmune desempeña un papel determinante tanto en la eliminación
+  inicial del tumor como en la regulación de la resistencia, 
+  su exclusión constituye una limitación fundamental en la mayoría 
+  de los enfoques anteriores.
+
+Estos modelos apuntan a la necesidad de incluir transiciones epigenéticas S$\to$P$\to$R, con parámetros basados en datos in vitro (p.ej.\ tasas de mutación o adaptabilidad celular).
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Microambiente inmunológico}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El microambiente tumoral (TME) incluye numerosas células no cancerosas (vasos, células estromales, fibroblastos) y especialmente células del sistema inmune (linfocitos T citotóxicos, reguladores, macrófagos, NK, etc.). Se sabe que la interacción tumor–sistema inmune es crítica: puede eliminar células tumorales o, paradójicamente, favorecer su crecimiento mediante inflamación promovedora. Kirschner y Panetta (1998) introdujeron un modelo ODE clave del sistema tumor-inmune con células tumorales y efectoras, encontrando condiciones bajo las cuales el tumor se mantiene en remisión o regresa. Eftimie et al.\ (2011) revisaron modelos no espaciales de este tipo y mostraron cómo incluyen variables inmunes, citoquinas y retroalimentación. Robertson-Tessi et al.\ (2012) ampliaron esto incluyendo células T reguladoras, dendríticas y citoquinas inmunosupresoras en el modelo, subrayando mecanismos de escape tumoral.
+
+Adicionalmente, Finley y Popel (2015) presentaron un modelo farmacológico multiescala para glioblastoma que contempla agentes anti-angiogénicos y radioterapia, pero también implicaciones inmunes. Wilkie y Hahnfeldt (2017) enfatizaron en su modelación cómo el sistema puede tanto matar un tumor como promoverlo mediante inflamación.
+
+En el contexto de TMZ, trabajos experimentales señalan que el tratamiento tiene efecto inmunosupresor: Belcaid et al.\ (2016) observaron que TMZ concomitante redujo recuentos de linfocitos (especialmente CD8$^+$) en pacientes con GBM, y alteró la activación de microglía asociada. Diefenbach et al.\ (2023) resumen estos hallazgos, indicando que la quimioterapia reduce la infiltración de linfocitos y promueve fenotipos supresores en macrófagos. Esto sugiere que el modelo debe incluir la toxicidad de TMZ sobre el sistema inmune (p.ej.\ disminución de la población de células T activa, o decremento temporal de la eficacia citotóxica).
+
+A su vez, estudios experimentales como los de Belcaid et al.\ (2016) y Diefenbach et al.\ (2023) evidenciaron que la TMZ ejerce un efecto inmunosupresor, reduciendo la proliferación de linfocitos CD8$^+$ y modulando la activación de microglía. Esto implica que la quimioterapia no solo afecta directamente al tumor, sino que también condiciona su entorno inmunológico.
+
+La integración de estos hallazgos ha impulsado el desarrollo de modelos matemático-inmunológicos, capaces de capturar la interacción entre el fármaco, las poblaciones celulares heterogéneas y el sistema inmune. Tales modelos buscan explicar fenómenos complejos como la aparición de resistencia, la evasión inmunológica y los efectos combinados de terapias quimio-inmunológicas.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Modelos espaciales: ABM y autómatas celulares}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Los enfoques basados en EDO ignoran la topología espacial del tumor. Para
+abordar la heterogeneidad local y la interacción específica célula-célula,
+se emplean modelos espaciales. Los modelos basados en agentes (MBA)
+representan individualmente células tumorales e inmunes en una grilla o
+en espacio continuo, con reglas de movimiento, división y muerte. Gong
+et al.\ \cite{Gong2017} construyeron un MBA multiescala para simular la
+respuesta inmune en tumores, calibrado con datos experimentales de
+infiltración linfocitaria. Norton et al.\ \cite{Norton2019} revisan cómo
+estos modelos pueden incorporar elementos como estroma, vascularización e
+inmunoterapia, permitiendo explorar cómo los linfocitos infiltrantes buscan
+células tumorales localmente y cómo se forman nichos inmunosuprimidos de
+células resistentes.
+
+Existen también los autómatas celulares (CA), similares a los MBA pero con
+reglas más simples basadas en vecinos en una grilla discreta. Ambos enfoques
+introducen estocasticidad y permiten visualizar fenómenos locales como la
+infiltración periférica de linfocitos o el bloqueo de la migración inmune
+por la matriz extracelular. Su fortaleza radica en la resolución espacial;
+su limitación, en los requisitos de datos de inicialización detallados y el
+elevado costo computacional, que los hace incompatibles con la exploración
+de miles de esquemas de dosificación en un ensayo clínico computacional.
+
+En contraste, la presente tesis adopta el paradigma MBA a escala
+poblacional: cada agente representa un paciente virtual no una célula
+con estado propio definido por su vector de parámetros biológicos, su
+trayectoria ODE y su fenotipo de respuesta. Este nivel de abstracción
+sacrifica la resolución espacial a cambio de compatibilidad con el problema
+de optimización sobre cohortes (se abordará más adelante en el Capítulo 3), que requiere miles de evaluaciones de la
+función objetivo.
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Gemelos digitales y ensayos \textit{in silico}}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La tendencia emergente en oncología computacional son los gemelos digitales: modelos personalizables del paciente real, basados en datos individuales (imágenes, genómica, inmunología) y capaces de simular diferentes tratamientos. En el contexto tumoral, esto equivale a generar \emph{pacientes virtuales}: conjuntos de parámetros modelados para representar la diversidad fisiológica de una cohorte. Mattiola y Diefenbach (2024) revisaron cómo los gemelos digitales ayudan a optimizar ensayos clínicos y tratamientos oncológicos.
+
+\subsection{Limitaciones actuales}
+
+A pesar de los avances recientes, la integración de aprendizaje automático con modelos matemáticos del crecimiento tumoral presenta varios desafíos. Entre ellos se encuentran la disponibilidad limitada de datos longitudinales de pacientes, la dificultad para interpretar modelos complejos de aprendizaje profundo y la necesidad de validar clínicamente las predicciones generadas por estos sistemas.
+
+Asimismo, muchos modelos actuales aún no integran de manera completa la heterogeneidad tumoral, la dinámica del microambiente inmunológico y la evolución espacial del tumor. Estas limitaciones sugieren la necesidad de desarrollar modelos híbridos que combinen enfoques mecanísticos, simulaciones basadas en agentes y técnicas de aprendizaje automático para lograr una representación más realista de la dinámica tumoral.

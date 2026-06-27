@@ -1,0 +1,108 @@
+%===================================================================================
+% BackMatter/Conclusions.tex
+% Capítulo: Conclusiones
+%===================================================================================
+
+\chapter*{Conclusiones}\label{chapter:conclusiones}
+\addcontentsline{toc}{chapter}{Conclusiones}
+
+Esta tesis abordó el desarrollo de un modelo matemático-inmunológico para la
+dinámica de los gliomas de bajo grado bajo tratamiento con temozolomida y su
+aplicación a la optimización del esquema de dosificación. A continuación se
+sintetizan las conclusiones organizadas según los cinco objetivos específicos
+planteados en la Introducción.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Conclusiones por objetivo}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\begin{enumerate}
+
+  \item \textit{Extensión inmunológica del modelo ODE.} Se extendió el sistema
+    de cinco ecuaciones de Delobel et al.\ \cite{Delobel2023} con un módulo
+    inmune de dos variables (linfocitos CD8$^+$ e $I(t)$ y macrófagos $M(t)$),
+    resolviendo la inconsistencia dimensional del modelo original mediante
+    normalización y la sustitución del killing lineal por saturación de
+    Michaelis-Menten. El sistema de ocho ecuaciones resultante es numéricamente
+    estable bajo el integrador BDF con tolerancias $\text{rtol}=10^{-8}$,
+    $\text{atol}=10^{-10}$.
+
+  \item \textit{Cohorte virtual de pacientes heterogéneos.} Se generó una
+    cohorte de $N=500$ pacientes virtuales mediante muestreo por hipercubo
+    latino sobre 15 parámetros biológicos, con filtro de viabilidad
+    fisiológica. La cohorte se distribuyó en tres fenotipos de respuesta
+    primaria bajo el protocolo C28: 57.2\,\% respondedores, 26.0\,\%
+    estables y 16.8\,\% no respondedores, confirmando que el modelo captura
+    la heterogeneidad interpaciente documentada clínicamente.
+
+  \item \textit{Análisis de sensibilidad, fenotipos y supervivencia.} El
+    análisis de Sobol de primer orden identificó la tasa de proliferación de
+    células resistentes ($\rho_2$) como el parámetro de mayor influencia,
+    explicando aproximadamente el 60\,\% de la variabilidad en la razón de
+    respuesta. El clustering k-means delimitó cuatro fenotipos compuestos
+    dominados por el perfil inmunofrío/resistente, consistente con la
+    literatura sobre el microambiente inmunosupresor de los LGG
+    \cite{Belcaid2016}. Las curvas de Kaplan-Meier virtuales mostraron una
+    mediana de tiempo hasta progresión superior a los 730~días para el
+    subgrupo respondedor.
+
+  \item \textit{Optimización del esquema de dosificación.} Se formuló un
+    problema de optimización no lineal sobre los tiempos de 30 dosis de TMZ
+    con codificación por intervalos (\textit{gap encoding}) y restricción de
+    seguridad inmunológica $I(t) \geq I_{\min}$. Entre los tres algoritmos
+    metaheurísticos evaluados, el Recocido Simulado (SA) obtuvo el menor
+    valor de la función objetivo ($\mathcal{J}^* = 0.3048$), seguido por la
+    Evolución Diferencial (DE, $\mathcal{J}^* = 0.3103$) y la Optimización
+    por Enjambre de Partículas (PSO, $\mathcal{J}^* = 0.3190$).
+
+  \item \textit{Comparación del protocolo óptimo frente a referencias
+    clínicas.} Evaluado sobre la cohorte completa de 500 pacientes con
+    horizonte $T=730$~días, el protocolo SA óptimo redujo el volumen tumoral
+    final promedio un 69.7\,\% respecto al protocolo estándar C28 y un
+    5.33\,\% adicional respecto a ID21, manteniendo el 100\,\% de pacientes
+    libres de progresión. La discrepancia entre la evaluación con subcohorte y la
+    evaluación completa fue $\delta = 1.8$\,\%, validando la estrategia de
+    subcohorte representativa.
+
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Limitaciones}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El trabajo presenta limitaciones que conviene declarar con precisión. El
+módulo inmunológico no fue sometido a validación cuantitativa independiente,
+dado que no se dispone de datos longitudinales de infiltración de linfocitos
+CD8$^+$ y macrófagos en pacientes con LGG bajo tratamiento con TMZ. Las
+conclusiones se refieren, por tanto, al rendimiento comparativo de esquemas
+de dosificación dentro del marco del modelo, no a predicciones cuantitativas
+de la evolución clínica de pacientes individuales.
+
+El muestreo por hipercubo latino trata los parámetros como estadísticamente
+independientes, ignorando las correlaciones biológicas que existen entre
+parámetros tumorales e inmunológicos. Esta simplificación se mitiga
+parcialmente mediante el filtro de viabilidad, pero puede sobreestimar la
+diversidad fenotípica de la cohorte.
+
+El número de pacientes reales disponibles para la calibración del modelo es
+de únicamente siete, una limitación que no es exclusiva de este trabajo sino
+estructural del campo del modelado matemático de LGG, dado lo escaso de los
+datos longitudinales volumétricos con resistencia documentada.
+
+Estas limitaciones no invalidan las conclusiones comparativas del trabajo,
+pero delimitan su alcance y motivan las recomendaciones del capítulo siguiente.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Aportaciones originales}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Las contribuciones originales de esta tesis respecto al trabajo de
+Delobel et al.\ \cite{Delobel2023} son las siguientes. En primer lugar,
+la incorporación del módulo inmune permitió verificar que la superioridad
+de los protocolos de dosis individuales sobre el estándar C28 se mantiene
+cuando se incorpora la dinámica del sistema inmune. En segundo lugar, la
+validación computacional de que el protocolo ID21 es casi óptimo en el
+espacio continuo de esquemas, un resultado que Delobel et al.\ no demostraron
+al limitarse a comparar un conjunto finito de protocolos predefinidos. En
+tercer lugar, el análisis por subgrupos fenotípicos reveló el valor
+diferencial del esquema optimizado en el subgrupo de no respondedores.

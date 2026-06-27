@@ -1,0 +1,801 @@
+%===================================================================================
+% MainMatter/Metodologia.tex
+% Compatible con uhthesis (Universidad de La Habana)
+% Autor: Mauricio Sunde Jiménez
+%===================================================================================
+%
+% Paquetes requeridos en thesis.tex:
+%   \usepackage{array}
+%   \usepackage{enumitem}
+%   \usepackage{mathtools}
+%   \usepackage{tabularx}     % ← nuevo, para tablas adaptables
+%
+% Macros requeridas en thesis.tex:
+%   \newcommand{\vS}{v_{S}}
+%   \newcommand{\vD}{v_{D}}
+%   \newcommand{\vPI}{v_{PI}}
+%   \newcommand{\vP}{v_{P}}
+%   \newcommand{\vR}{v_{R}}
+%   \newcommand{\vT}{v_{T}}
+%   \newcommand{\fE}{f(E)}
+%===================================================================================
+
+\chapter{Metodología}\label{chapter:metodologia}
+
+Este capítulo describe el diseño e implementación del modelo matemático que
+constituye el núcleo de la presente tesis. Se presenta el sistema de ecuaciones
+diferenciales ordinarias que describe la dinámica de los gliomas de bajo grado
+bajo tratamiento con temozolomida, su extensión inmunológica, los parámetros
+utilizados, las condiciones iniciales y los aspectos de la implementación
+numérica. Al final del capítulo se formula el problema de optimización y se
+presentan los métodos empleados para resolverlo.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Descripción general del modelo}\label{sec:descripcion_general}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El modelo propuesto extiende el sistema de EDO desarrollado por Delobel et al.\
+\cite{Delobel2023} para la dinámica de LGG bajo TMZ, incorporando un módulo
+inmunológico que captura la interacción entre el tumor y el sistema inmune
+local. El modelo base describe la evolución de cinco subpoblaciones tumorales
+ células sensibles, dañadas, persistentes intermedias, persistentes
+estabilizadas y resistentes junto con la farmacocinética de la TMZ. La
+extensión propuesta añade dos variables: inmunológicas linfocitos CD8$^+$
+citotóxicos y macrófagos.
+
+El sistema resultante está formado por ocho ecuaciones diferenciales ordinarias
+acopladas que conforman un sistema híbrido: continuo entre dosis y discontinuo
+en los instantes de administración oral del fármaco. El horizonte de simulación
+es $T = 730$ días (2~años), coherente con el seguimiento clínico estándar en
+LGG.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Variables de estado y normalización}\label{sec:variables}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Sea $V_0 = V_S(0)$ el volumen tumoral inicial del paciente, medido en cm$^3$.
+Se definen las variables normalizadas
+\[
+  v_i(t) = \frac{V_i(t)}{V_0} \;\in\; [0,\infty),
+  \qquad i \in \{S,\, D,\, PI,\, P,\, R\},
+\]
+de modo que $\vS(0) = 1$ y todas las variables son adimensionales.
+El volumen tumoral total normalizado es la variable derivada principal:
+\[
+  \vT(t) \;=\; \vS(t) + \vD(t) + \vPI(t) + \vP(t) + \vR(t).
+\]
+Las ocho variables de estado se resumen en la Tabla~\ref{tab:variables_estado}.
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{cl c}
+\toprule
+Variable & Descripción biológica & Rango \\
+\midrule
+$\vS(t)$  & Células sensibles a TMZ                               & $[0,\infty)$ \\
+$\vD(t)$  & Células dañadas --- catástrofe mitótica               & $[0,\infty)$ \\
+$\vPI(t)$ & Persistentes intermedias --- tolerancia recién inducida & $[0,\infty)$ \\
+$\vP(t)$  & Persistentes estabilizadas --- estado reversible      & $[0,\infty)$ \\
+$\vR(t)$  & Células resistentes --- adquisición irreversible      & $[0,\infty)$ \\
+$I(t)$    & Linfocitos CD8$^+$ citotóxicos efectores              & $[0,1]$      \\
+$M(t)$    & Macrófagos y microglía activados                      & $[0,1]$      \\
+$E(t)$    & Efecto normalizado de TMZ                             & $[0,1]$      \\
+\bottomrule
+\end{tabular}
+\caption{Variables de estado del modelo ODE.}
+\label{tab:variables_estado}
+\end{table}
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Sistema de ecuaciones diferenciales}\label{sec:ode_sistema}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El sistema ODE está compuesto por tres bloques acoplados: las subpoblaciones
+tumorales, el módulo inmunológico y la farmacocinética de la TMZ. A
+continuación se presenta primero el sistema completo para una visión global
+de su estructura, y luego se describe brevemente cada bloque con la
+interpretación biológica de sus términos.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Modelo completo}\label{subsec:modelo_completo}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El sistema resultante de ocho ecuaciones acopladas es el siguiente:
+
+\begin{align}
+\frac{d\vS}{dt}   &= \rho_1\,\vS
+                     - (\psi + \alpha_1)\,\vS\,E
+                     - \frac{\kappa_S\,\vS\,I}{K_h + \vS}
+                     + \beta\,\vP
+                     \label{eq:vS} \\[6pt]
+\frac{d\vD}{dt}   &= \psi\,\vS\,E
+                     - \tau\,\vD
+                     \label{eq:vD} \\[6pt]
+\frac{d\vPI}{dt}  &= \alpha_1\,\vS\,E
+                     - \vPI\,\fE
+                     - \mu_{PI}\,\vPI
+                     \label{eq:vPI} \\[6pt]
+\frac{d\vP}{dt}   &= \vPI\,\fE
+                     - \alpha_2\,\vP\,E
+                     - \beta\,\vP
+                     - \frac{\kappa_P\,\vP\,I}{K_h+\vP}
+                     \label{eq:vP} \\[6pt]
+\frac{d\vR}{dt}   &= \rho_2\,\vR
+                     + \alpha_2\,\vP\,E
+                     - \frac{\kappa_R\,\vR\,I}{K_h+\vR}
+                     \label{eq:vR} \\[6pt]
+\frac{dI}{dt}     &= s_I
+                     + \eta_0\,e^{-\gamma E}\,M
+                     + \frac{\rho_I\,\vT\,I}{K_T + \vT}
+                     - \frac{\sigma\,\vT\,I}{K_\sigma + \vT}
+                     - \delta_I\,I
+                     \label{eq:I} \\[6pt]
+\frac{dM}{dt}     &= s_M
+                     + \xi\!\left[
+                         \tau\,\vD
+                         + \frac{\kappa_S\,\vS\,I}{K_h+\vS}
+                         + \frac{\kappa_P\,\vP\,I}{K_h+\vP}
+                         + \frac{\kappa_R\,\vR\,I}{K_h+\vR}
+                       \right]
+                     - \delta_M\,M
+                     \label{eq:M} \\[6pt]
+\frac{dE}{dt}     &= -\lambda\,E,
+                     \quad
+                     E\!\left(t_k^+\right) = E\!\left(t_k^-\right) + E_0,
+                     \quad k = 1,\ldots,N.
+                     \label{eq:E}
+\end{align}
+
+con la función de activación sigmoidal:
+\begin{equation}
+  f(E) = 7.5\left(1 - \tanh\!\left(\frac{E - 0.01}{0.01}\right)\right).
+  \label{eq:fE}
+\end{equation}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Subpoblaciones tumorales}\label{subsec:tumor}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Las cinco ecuaciones tumorales describen la evolución de cada subpoblación
+celular bajo la acción conjunta de la proliferación, el daño por TMZ, las
+transiciones fenotípicas y la eliminación inmune. Los términos de killing
+incorporan saturación de Michaelis-Menten en todas las subpoblaciones, a
+diferencia del modelo original de Delobel et al.\ \cite{Delobel2023}.
+
+Las células sensibles ($\vS$, ecuación~\eqref{eq:vS}) crecen
+exponencialmente con tasa $\rho_1$  sin término logístico, no identificable
+en el rango clínico de LGG \cite{Delobel2023}  y son drenadas por la TMZ
+hacia $\vD$ (proporción $\psi$, daño alquilante) y hacia $\vPI$ (proporción
+$\alpha_1$, inducción de persistencia). Reciben el flujo de reversión
+$\beta\,\vP$ desde el compartimento de persistentes estabilizadas.
+
+Las células dañadas ($\vD$, ecuación~\eqref{eq:vD}) son un
+compartimento de tránsito: entran desde $\vS$ por acción de $\psi$ y mueren
+por catástrofe mitótica a tasa $\tau$. Su lisis libera señales 
+DAMP (patrones moleculares asociados al daño)
+que alimentan el reclutamiento de macrófagos en la ecuación~\eqref{eq:M}.
+
+Las persistentes intermedias ($\vPI$, ecuación~\eqref{eq:vPI})
+representan el estado de tolerancia recién inducido. Se estabilizan hacia
+$\vP$ a través de $\fE$, que actúa como interruptor: vale $\approx 0$ con
+fármaco y $\approx 15$ en su ausencia, de modo que la consolidación del estado
+persistente solo ocurre durante los períodos de descanso. El término
+$\mu_{PI}$ previene la acumulación espuria bajo dosificación continua
+\cite{Rabe2020, Oliver2020}.
+
+Las persistentes estabilizadas ($\vP$, ecuación~\eqref{eq:vP})
+constituyen el eslabón crítico de la cadena de resistencia: pueden revertir
+a $\vS$ (tasa $\beta$) o convertirse en resistentes bajo nueva exposición
+(tasa $\alpha_2 < \alpha_1$). Su quiescencia metabólica reduce la presentación
+antigénica, justificando $\kappa_P < \kappa_S$.
+
+Las células resistentes ($\vR$, ecuación~\eqref{eq:vR}) proliferan
+con tasa $\rho_2 > \rho_1$, reflejando la transición proneural-mesenquimal
+inducida por TMZ \cite{Delobel2023}. Son refractarias al fármaco y casi
+refractarias al sistema inmune ($\kappa_R \ll \kappa_S$).
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Módulo inmunológico}\label{subsec:inmune}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El módulo inmune está compuesto por dos ecuaciones acopladas que describen la
+dinámica de los linfocitos citotóxicos y los macrófagos, e interactúan con
+las subpoblaciones tumorales a través de los términos de killing y la señal
+de daño celular.
+
+Los linfocitos CD8$^+$ ($I$, ecuación~\eqref{eq:I}) se mantienen
+por una fuente basal $s_I$, se activan a través de los macrófagos con
+modulación exponencial $e^{-\gamma E}$ que captura la linfopenia inducida
+por TMZ \cite{Belcaid2016, Diefenbach2023}, y se expanden clonalmente en
+proporción al volumen tumoral (corrección~C6). La inmunosupresión activa
+mediada por el tumor, modelada con $\sigma\,\vT\,I/(K_\sigma+\vT)$
+(corrección~C3), impide que la respuesta inmune sobreestime su propia
+eficacia en el microambiente inmunosupresor del LGG
+\cite{Belcaid2016, VanTeeva2020}.
+
+Los macrófagos y microglía ($M$, ecuación~\eqref{eq:M}) son
+reclutados por la señal DAMP generada tanto por la muerte de células dañadas
+como por la lisis inmune de cada subpoblación, con intensidad $\xi$. Con
+variables normalizadas $v_i$ adimensionales, todos los términos quedan en
+unidades de día$^{-1}$, corrigiendo la inconsistencia dimensional del modelo
+original \cite{Gong2017}.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Farmacocinética y función de activación}\label{subsec:pk}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La dinámica del fármaco se modela en dos componentes: la ecuación
+farmacocinética que describe el decaimiento de la TMZ entre dosis, y la
+función de activación que regula las transiciones fenotípicas en función
+de la concentración.
+
+La concentración efectiva de TMZ ($E$, ecuación~\eqref{eq:E})
+decae exponencialmente con $\lambda = 8.32$~día$^{-1}$ (vida media
+$\approx 2$~h \cite{Ostermann2004}), con saltos discretos $E_0 = 1$ en cada
+administración oral. El sistema es por tanto híbrido: continuo entre dosis
+y discontinuo en los instantes de dosificación.
+
+La función de activación ($f(E)$, ecuación~\eqref{eq:fE}) es un
+interruptor sigmoidal que vale $\approx 0$ con fármaco presente --- bloqueando
+la transición $\vPI \to \vP$ --- y $\approx 15$ en su ausencia, activando
+plenamente la estabilización del estado persistente durante el descanso. El
+umbral de conmutación en $E = 0.01$ corresponde a la concentración a la que
+el fármaco pierde efecto biológico, alcanzada pocas horas después de cada
+dosis.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Condiciones iniciales}\label{subsec:condiciones}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Las condiciones iniciales del sistema son:
+\begin{gather*}
+  \vS(0) = 1, \qquad
+  \vD(0) = \vPI(0) = \vP(0) = \vR(0) = 0, \\[2pt]
+  E(0) = 0, \qquad
+  I(0) = 0.05, \qquad
+  M(0) = 0.05.
+\end{gather*}
+La condición $\vS(0) = 1$ es consecuencia directa de la normalización
+$v_i = V_i/V_0$, no una elección. Las subpoblaciones resistentes y
+persistentes se asumen nulas al inicio del tratamiento, bajo el supuesto de
+un tumor sin exposición previa a TMZ. Los valores $I(0) = M(0) = 0.05$,
+superiores a los equilibrios basales $I^* = 0.033$ y $M^* = 0.005$, modelan
+el microambiente ligeramente activado por la presencia crónica del tumor
+antes del inicio de la quimioterapia.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Parámetros del modelo}\label{sec:parametros}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Los parámetros del modelo se dividen en dos grupos según su origen: los
+parámetros tumorales, calibrados directamente con datos clínicos de LGG, y
+los parámetros inmunológicos, estimados a partir de la literatura de modelos
+tumor-inmune ante la ausencia de datos longitudinales inmunológicos específicos
+para esta patología.
+
+\subsection{Parámetros tumorales}\label{subsec:params_tumor}
+
+Los parámetros tumorales fueron calibrados por Delobel et al.\ \cite{Delobel2023}
+mediante el método de Nelder-Mead con la cohorte completa de siete pacientes
+con LGG grado~II disponibles con seguimiento volumétrico longitudinal y
+evidencia documentada de resistencia a TMZ. Los valores medianos y rangos
+observados en esa cohorte se presentan en la Tabla~\ref{tab:params_tumor}.
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{c l l X}
+\toprule
+Parámetro & Valor & Rango & Descripción \\
+\midrule
+$\rho_1$   & $8.26\times10^{-4}$ d$^{-1}$ & $[5.7,\;12.6]\times10^{-4}$  & Proliferación de sensibles \\
+$\rho_2$   & $4.35\times10^{-3}$ d$^{-1}$ & $[1.73,\;10.2]\times10^{-3}$ & Proliferación de resistentes \\
+$\psi$     & $3.90\times10^{-1}$ d$^{-1}$ & $[0.19,\;0.979]$             & Daño alquilante de TMZ \\
+$\alpha_1$ & $3.50\times10^{-1}$ d$^{-1}$ & $[0.22,\;0.513]$             & Inducción de persistencia \\
+$\alpha_2$ & $7.20\times10^{-2}$ d$^{-1}$ & $[0.040,\;0.099]$            & Conversión a resistentes \\
+$\tau$     & $2.89\times10^{-3}$ d$^{-1}$ & $[1.69,\;9.64]\times10^{-3}$ & Eliminación de células dañadas \\
+$\beta$    & $1.00\times10^{-1}$ d$^{-1}$ & Fijo                         & Reversión $\vP \to \vS$ \\
+$\lambda$  & $8.32$              d$^{-1}$ & $\ln 2/(2/24)$               & Decaimiento de TMZ \\
+\bottomrule
+\end{tabularx}
+\caption{Parámetros tumorales calibrados con datos de LGG grado~II
+\cite{Delobel2023}. Las restricciones $\rho_2 > \rho_1$ y $\alpha_2 <
+\alpha_1$ son de naturaleza biológica. La notación d$^{-1}$ denota
+día$^{-1}$.}
+\label{tab:params_tumor}
+\end{table}
+
+\subsection{Parámetros inmunológicos}\label{subsec:params_inmune}
+
+Los parámetros del módulo inmune se extraen a partir de la literatura de
+modelos tumor-inmune \cite{Kirschner1998, Robertson2012} y de estudios sobre
+el microambiente de gliomas \cite{Belcaid2016, Diefenbach2023, Gong2017}. Al
+no disponer de datos longitudinales inmunológicos propios de LGG, estos
+parámetros presentan mayor incertidumbre que los tumorales.
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{c l l}
+\toprule
+Parámetro & Valor & Rango \\
+\midrule
+$\kappa_S$  & $0.09$    d$^{-1}$ & $[0.05,\;0.15]$                           \\
+$\kappa_P$  & $0.03$    d$^{-1}$ & $[0.01,\;0.06]$                           \\
+$\kappa_R$  & $0.01$    d$^{-1}$ & $[0.005,\;0.02]$                          \\
+$K_h$       & $1.0$              & $[0.5,\;2.0]$                             \\
+$\eta_0$    & $0.10$    d$^{-1}$ & $[0.05,\;0.20]$                           \\
+$\gamma$    & $0.50$             & $[0.30,\;0.80]$                           \\
+$\delta_I$  & $0.03$    d$^{-1}$ & $[0.03,\;0.10]$                           \\
+$\rho_I$    & $0.01$    d$^{-1}$ & $[0.005,\;0.03]$                          \\
+$K_T$       & $2.0$              & $[1.0,\;4.0]$                             \\
+$\sigma$    & $0.04$    d$^{-1}$ & $[0.02,\;0.08]$                           \\
+$K_\sigma$  & $0.5$              & $[0.2,\;1.0]$                             \\
+$\xi$       & $0.10$             & $[0.05,\;0.20]$                           \\
+$\delta_M$  & $0.20$    d$^{-1}$ & $[0.14,\;0.50]$                           \\
+$\mu_{PI}$  & $10^{-4}$ d$^{-1}$ & $[5\!\times\!10^{-5},5\!\times\!10^{-4}]$ \\
+$s_I$       & $10^{-3}$ d$^{-1}$ & ---                                       \\
+$s_M$       & $10^{-3}$ d$^{-1}$ & ---                                       \\
+\bottomrule
+\end{tabular}
+\caption{Parámetros inmunológicos del modelo.}
+\label{tab:params_inmune}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Análisis de equilibrios}\label{sec:equilibrios}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El análisis de equilibrios permite verificar que el modelo es biológicamente
+coherente con la historia natural del LGG antes de aplicarlo al problema de
+optimización. Se estudian dos condiciones: el equilibrio basal del módulo
+inmune en ausencia de tumor, y la condición mínima para que el sistema
+inmune pueda contener el crecimiento tumoral.
+
+\subsection{Equilibrio libre de tumor}
+
+En ausencia de tumor y de TMZ, el módulo inmune alcanza el equilibrio basal:
+\[
+  I^* = \frac{s_I}{\delta_I} = \frac{10^{-3}}{0.03} \approx 0.033,
+  \qquad
+  M^* = \frac{s_M}{\delta_M} = \frac{10^{-3}}{0.20} = 0.005.
+\]
+La condición inicial $I(0) = 0.05 > I^* = 0.033$ modela un microambiente
+ligeramente activado al inicio del tratamiento, coherente con la presencia
+del tumor antes de la primera dosis.
+
+
+\subsection{Condición de control tumoral}
+
+El sistema inmune puede contener perturbaciones tumorales pequeñas
+($\vS \ll K_h$) si la tasa de muerte de células supera la de proliferación:
+\[
+  \frac{\kappa_S\,I^*}{K_h} \;>\; \rho_1
+  \qquad\Longrightarrow\qquad
+  \frac{0.09 \times 0.033}{1.0} = 3\times10^{-3}~\text{d}^{-1}
+  \;>\; 8.26\times10^{-4}~\text{d}^{-1}.
+\]
+La condición se satisface marginalmente con los parámetros nominales,
+consistente con la historia natural del LGG: el sistema inmune puede retrasar
+la progresión pero no eliminar el tumor sin tratamiento. Esto justifica la
+necesidad de TMZ para reducir $\vS$ y permitir que la respuesta inmune
+contribuya al control tumoral.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Implementación numérica}\label{sec:implementacion}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El sistema presenta rigidez numérica extrema: la diferencia entre la escala
+temporal más rápida (decaimiento de TMZ: $1/\lambda \approx 2.9$~h) y la
+más lenta (crecimiento tumoral: $1/\rho_1 \approx 1{,}210$~días) es de
+aproximadamente $10{,}000:1$. Los métodos explícitos de Runge-Kutta resultan
+inestables. Se utiliza obligatoriamente el Método de diferencias finitas
+regresivas de Newton (BDF) mediante
+\texttt{scipy.integrate.solve\_ivp(method='BDF', rtol=1e-8, atol=1e-10)}.
+
+\subsection{Manejo de los saltos de dosis}
+
+Los saltos $E(t_k^+) = E(t_k^-) + E_0$ se implementan interrumpiendo la
+integración en cada tiempo de dosis $t_k$, actualizando la componente $E$
+del vector de estado y reiniciando el resolvedor. Esto convierte la simulación
+en una secuencia de problemas de valor inicial concatenados.
+
+\subsection{Protocolos de referencia}\label{subsec:protocolos}
+
+Para la validación del esquema óptimo se implementan los protocolos de
+referencia de Delobel et al.\ \cite{Delobel2023}. El protocolo estándar
+C28 administra TMZ durante 5~días consecutivos seguido de 23~días
+de descanso:
+\[
+  \{t_k\} = \{0, 1, 2, 3, 4,\;\; 28, 29, 30, 31, 32,\;\; 56, \ldots\}.
+\]
+Los protocolos IDk administran dosis individuales separadas cada
+$k \in \{7, 14, 21, 28\}$~días:
+\[
+  \{t_k\} = \{0,\; k,\; 2k,\; \ldots,\; (N-1)k\}.
+\]
+Delobel et al.\ encontraron que ID14 e ID21 producen mejores resultados
+simulados que C28, al respetar la ventana de reversión de persistentes
+definida por $1/\beta \approx 10$~días.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Generación de la cohorte virtual}\label{sec:cohorte_virtual}
+% ─────────────────────────────────────────────────────────────────────────────
+
+El modelo ODE está parametrizado para un único paciente nominal. Sin embargo,
+la heterogeneidad interpaciente es una característica fundamental de los LGG:
+los datos de Delobel et al.\ \cite{Delobel2023} muestran que parámetros como
+$\rho_1$ o $\psi$ varían entre pacientes hasta en un factor de tres órdenes
+de magnitud. Para evaluar la robustez del esquema óptimo frente a esta
+variabilidad, se construye una cohorte de pacientes virtuales: un
+conjunto de $N_{\text{coh}} = 500$ instancias del modelo con vectores de
+parámetros $\boldsymbol{\theta}^{(j)}$ distintos. Este
+enfoque denominado \emph{ensayo clínico computacional} constituye el
+estándar metodológico en farmacología cuantitativa de
+sistemas \cite{Delobel2023, Mattiola2024}.
+
+\subsection{Espacio paramétrico variable}\label{subsec:espacio_param}
+
+De los 27 parámetros del modelo completo, 15 se consideran variables entre
+pacientes y los restantes 12 se mantienen fijos en sus valores nominales.
+Los 15 parámetros variables se dividen en dos categorías según la
+información disponible sobre su variabilidad interpaciente.
+
+\begin{itemize}[leftmargin=2em, itemsep=4pt]
+  \item Parámetros tumorales y farmacodinámicos ($\rho_1$, $\rho_2$,
+    $\psi$, $\alpha_1$, $\alpha_2$, $\tau$): distribución log-normal, con
+    rangos calibrados por Delobel et al.\ \cite{Delobel2023}. La log-normal
+    preserva la asimetría positiva inherente a los parámetros biológicos y
+    garantiza valores estrictamente positivos.
+
+  \item Parámetros inmunológicos ($\kappa_S$, $\kappa_P$, $\kappa_R$,
+    $\eta_0$, $\gamma$, $\delta_I$, $\rho_I$, $\sigma$, $\xi$, $\delta_M$):
+    distribución uniforme en los rangos de la Tabla~\ref{tab:params_inmune},
+    reflejando la mayor incertidumbre al no disponer de datos longitudinales
+    inmunológicos específicos para LGG.
+\end{itemize}
+
+
+\subsection{Muestreo Latin Hypercube}\label{subsec:lhs}
+
+Para cubrir eficientemente el espacio paramétrico de 15 dimensiones se
+emplea el método de Muestreo por Hipercubo Latino (LHS,
+\textit{Latin Hypercube Sampling}) \cite{McKay1979}. El LHS divide cada
+dimensión marginal en $n$ estratos equiprobables y selecciona exactamente
+una muestra por estrato, garantizando una cobertura sustancialmente superior
+al muestreo aleatorio simple en dimensiones altas. La implementación usa
+\texttt{scipy.stats.qmc.LatinHypercube}. Cada muestra $\mathbf{u} \in [0,1]^{16}$ se transforma
+al espacio físico mediante:
+\[
+  \theta_i = \begin{cases}
+    \theta_i^{\min} + u_i\,\bigl(\theta_i^{\max} - \theta_i^{\min}\bigr)
+      & \text{parámetros inmunológicos (uniforme)}, \\[8pt]
+    \exp\!\Bigl[\ln\theta_i^{\min} + u_i\,
+      \bigl(\ln\theta_i^{\max} - \ln\theta_i^{\min}\bigr)\Bigr]
+      & \text{parámetros tumorales (log-normal)}.
+  \end{cases}
+\]
+
+\paragraph{Limitación: independencia entre parámetros.}
+El LHS trata los 15 parámetros como estadísticamente independientes.
+Esta es una simplificación respecto a la biología real, donde existen
+correlaciones entre parámetros tumorales e inmunológicos: tumores con
+$\rho_2$ elevado tienden a expresar mayor inmunosupresión ($\sigma$ alto);
+valores altos de $\psi$ deberían correlacionar positivamente con $\xi$; y
+la linfopenia inducida por TMZ sugiere correlación entre $\psi$ y $\gamma$.
+Al ignorar estas correlaciones la cohorte puede incluir combinaciones
+biológicamente inverosímiles. Esta limitación se mitiga parcialmente
+mediante el filtro de viabilidad y se discute en las conclusiones como
+línea de mejora futura.
+
+\subsection{Filtro de viabilidad fisiológica}\label{subsec:filtro}
+
+No todas las combinaciones generadas por el muestreo son compatibles con las restricciones fisiológicas impuestas por el modelo.
+Por esto se aplica un filtro que descarta las muestras que
+violan las siguientes restricciones jerárquicas:
+
+\begin{enumerate}[leftmargin=2em, itemsep=5pt]
+  \item $\rho_2 > \rho_1$: el fenotipo resistente prolifera más rápidamente,
+    coherente con la transición proneural-mesenquimal \cite{Delobel2023}.
+
+  \item $\alpha_2 < \alpha_1$: la resistencia definitiva requiere exposición
+    más sostenida que la inducción de persistencia \cite{Rabe2020}.
+
+  \item $\kappa_P < \kappa_S$: las células persistentes, al ser quiescentes,
+    presentan menor antigenicidad y menor accesibilidad al sistema inmune.
+
+  \item $\kappa_R < \kappa_P$: las células resistentes presentan la mayor
+    evasión inmune, por mecanismos activos de inmunosupresión asociados al
+    fenotipo mesenquimal \cite{VanTeeva2020}.
+\end{enumerate}
+
+Las muestras rechazadas se regeneran con factor de sobremuestreo $1.5\times$
+hasta alcanzar los 500 pacientes viables. La tasa de rechazo típica es
+inferior al 30\%, lo que requiere aproximadamente 715 muestras brutas.
+
+\subsection{Simulación de referencia y métricas derivadas}\label{subsec:sim_cohorte}
+
+Una vez generados los 500 pacientes virtuales, cada uno se simula bajo C28
+(30~dosis, 6~ciclos) durante $T = 730$~días. Esta simulación cumple dos
+propósitos: proporcionar la línea base contra la que se comparará el esquema
+óptimo, y generar las métricas necesarias para la clasificación fenotípica
+y la selección de la subcohorte representativa. Las simulaciones se ejecutan
+en paralelo con \texttt{ProcessPoolExecutor}. Para cada paciente $j$ se
+calculan:
+
+\begin{itemize}[leftmargin=2em, itemsep=4pt]
+  \item Razón de respuesta:
+    $r^{(j)} = \vT^{(j)}(T)/\vT^{(j)}(0)$, donde valores menores que 1
+    indican reducción tumoral neta.
+
+  \item Tiempo hasta progresión (TTP): primer instante en que
+    $\vT^{(j)}(t) > 2\,\vT^{(j)}(0)$; se asigna $T$ si no hay progresión.
+
+  \item Fracción resistente final:
+    $f_R^{(j)} = \vR^{(j)}(T)/\vT^{(j)}(T)$.
+
+  \item Puntaje inmune final: $I^{(j)}(T)$, indicador del grado
+    de inmunosupresión acumulada.
+\end{itemize}
+
+\subsection{Clasificación fenotípica de la cohorte}\label{subsec:clasificacion}
+
+Cada paciente se clasifica en una de tres categorías de respuesta primaria
+según la razón $r^{(j)}$, siguiendo criterios utilizados en ensayos clínicos
+de LGG (Tabla~\ref{tab:clasificacion}).
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Categoría & Criterio & Interpretación clínica \\
+\midrule
+Respondedor    & $r < 0.5$          & Reducción tumoral $\geq 50$\,\% \\
+Estable        & $0.5 \leq r < 1.5$ & Sin cambio clínicamente significativo \\
+No respondedor & $r \geq 1.5$       & Crecimiento tumoral $\geq 50$\,\% \\
+\bottomrule
+\end{tabularx}
+\caption{Clasificación de respuesta al tratamiento C28 en la cohorte virtual.}
+\label{tab:clasificacion}
+\end{table}
+
+A esta clasificación primaria se superpone un fenotipo secundario
+con dos dimensiones adicionales: estado inmune (\emph{activo} si
+$I^{(j)}(T) > 0.08$, \emph{suprimido} en caso contrario) y grado de
+resistencia (\emph{resistente} si $f_R^{(j)} > 0.40$). La combinación
+produce categorías como \texttt{respondedor\_inmune-activo} o
+\texttt{no-respondedor\_inmune-suprimido\_resistente}, que guían la
+selección estratificada de la subcohorte representativa.
+
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Formulación del problema de optimización}\label{sec:optimizacion}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Con el objetivo de encontrar el esquema de administración
+de TMZ que minimice el volumen tumoral al final del horizonte de tratamiento,
+evaluado sobre la cohorte de pacientes virtuales se formaliza
+matemáticamente dicho problema.
+
+\subsection{Variable de decisión}
+
+La variable de decisión es el vector de tiempos de dosificación:
+\[
+  \mathbf{u} = (t_1,\, t_2,\, \ldots,\, t_N) \in \mathbb{R}^N,
+  \qquad 0 \leq t_1 < t_2 < \cdots < t_N \leq T,
+\]
+donde $N$ es el número total de dosis y $T$ el horizonte. La magnitud de
+cada dosis se fija en $E_0 = 1$; solo se optimiza el \emph{cuándo} se
+administra cada dosis.
+
+\subsection{Función objetivo}
+
+La función objetivo mide el volumen tumoral final promediado sobre la
+subcohorte representativa de $N_p$ pacientes:
+\begin{equation}
+  \mathcal{J}(\mathbf{u})
+  \;=\; \frac{1}{N_p} \sum_{j=1}^{N_p}
+  \vT^{(j)}\!\left(T;\,\mathbf{u}\right),
+  \label{eq:objetivo}
+\end{equation}
+donde $\vT^{(j)}(T;\,\mathbf{u})$ se obtiene integrando el sistema ODE
+con los parámetros $\boldsymbol{\theta}^{(j)}$ del paciente $j$ bajo el
+esquema $\mathbf{u}$.
+
+\subsection{Restricciones clínicas}
+
+El conjunto admisible $\mathcal{U}$ está definido por las siguientes
+restricciones:
+
+\begin{enumerate}[leftmargin=2em, label=(C\arabic*), itemsep=6pt]
+
+  \item Horizonte temporal:
+    $0 \leq t_1 < t_2 < \cdots < t_N \leq T$.
+
+  \item Separación mínima farmacológica:
+    $t_{k+1} - t_k \geq 1$~día para $k = 1,\ldots,N-1$.
+
+  \item Ventana de reversión de persistentes:
+    $\exists\, k : t_{k+1} - t_k \geq 1/\beta \approx 10$~días.
+    Garantiza períodos de descanso suficientes para la reversión
+    $\vP \to \vS$ \cite{Delobel2023}.
+
+  \item Toxicidad acumulada máxima:
+    $N \leq N_{\max} = 60$ dosis, equivalente a 12~ciclos C28.
+
+\end{enumerate}
+
+\subsection{Problema completo}
+
+Reuniendo la función objetivo~\eqref{eq:objetivo} y las restricciones
+(C1)--(C4), el problema se enuncia como:
+\begin{equation}
+  \mathbf{u}^*
+  = \underset{\mathbf{u}\,\in\,\mathcal{U}}{\arg\min}\;
+  \frac{1}{N_p}\sum_{j=1}^{N_p}
+  \vT^{(j)}\!\left(T;\,\mathbf{u}\right).
+  \label{eq:problema_completo}
+\end{equation}
+Este problema es no convexo, con evaluación costosa y gradiente no
+calculable, características que motivan el uso de los
+métodos descritos en la sección siguiente.
+
+\subsection{Parámetros de diseño}
+
+La Tabla~\ref{tab:params_optimizacion} resume los parámetros de diseño
+del problema de optimización.
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{l l l X}
+\toprule
+Parámetro & Símbolo & Valor & Justificación \\
+\midrule
+Horizonte temporal        & $T$                & 730 d    & Seguimiento clínico típico en LGG \\
+Magnitud de dosis         & $E_0$              & 1.0      & Dosis plena normalizada \\
+Dosis máximas             & $N_{\max}$         & 60       & 12 ciclos C28 estándar \\
+Separación mínima         & $\Delta_{\min}$    & 1 d      & Administración oral \\
+Ventana de reversión      & $1/\beta$          & 10 d     & Reversión de persistentes \\
+Subcohorte representativa & $N_p$              & 250      & Balance precisión/costo \\
+Cohorte completa          & $N_{\text{coh}}$   & 500      & Evaluación final \\
+Umbral de progresión      & $v_{\text{umbral}}$& 2.0      & Volumen doble del inicial \\
+\bottomrule
+\end{tabularx}
+\caption{Parámetros de diseño del problema de
+optimización~\eqref{eq:problema_completo}.}
+\label{tab:params_optimizacion}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Métodos de resolución del problema de optimización}
+\label{sec:metodos_optimizacion}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La no convexidad de $\mathcal{J}(\mathbf{u})$, la ausencia de gradiente
+analítico y el costo elevado de cada evaluación hacen necesario el uso de
+métodos de búsqueda global que no requieran información de primer orden. En
+esta sección se presentan los tres metaheurísticos implementados y comparados:
+Evolución Diferencial (DE), Optimización por Enjambre de Partículas (PSO) y
+Recocido Simulado en su variante de doble recocido (SA). Todos operan sobre
+la misma representación de la variable de decisión y evalúan la misma función
+objetivo~\eqref{eq:objetivo}.
+
+\subsection{Codificación del vector de decisión}\label{subsec:codificacion}
+
+La representación directa de tiempos presenta una dificultad práctica: si el
+optimizador desplaza $t_k$ más allá de $t_{k+1}$, la restricción de
+ordenamiento se viola y la solución es inviable. Para evitarlo se emplea una
+codificación por intervalos (\textit{gap encoding}):
+\[
+  \mathbf{x} = (t_1,\; g_1,\; g_2,\; \ldots,\; g_{N-1}),
+  \qquad g_k = t_{k+1} - t_k > 0,
+\]
+con tiempos recuperados por suma acumulada. Con esta representación,
+la restricción de ordenamiento (C1) queda satisfecha por construcción para
+cualquier vector con componentes positivas, y (C2) se impone como cota
+inferior $g_k \geq 1$~día. El espacio de búsqueda es:
+$\mathbf{x} \in [0,T] \times [1,T]^{N-1}$.
+
+\subsection{Manejo de restricciones}\label{subsec:restricciones_impl}
+
+Los tres métodos difieren en su capacidad para incorporar restricciones. DE
+utiliza los objetos \texttt{LinearConstraint} y \texttt{NonlinearConstraint}
+de \texttt{scipy.optimize}, que proyectan las soluciones al conjunto admisible.
+PSO y SA, que no admiten restricciones nativas, emplean una función objetivo
+penalizada:
+\[
+  \tilde{\mathcal{J}}(\mathbf{x})
+  = \mathcal{J}(\mathbf{x})
+  + \lambda_p \left[\max\!\left(0,\; \textstyle\sum_k x_k - T\right)\right]^2
+  + \lambda_p \left[\max\!\left(0,\; \Delta_\beta - \max_{k\geq 2} x_k\right)\right]^2,
+\]
+con $\lambda_p = 10^4$, elegido para que una violación de 1~día incremente
+el objetivo en $10^4$ --- un orden de magnitud superior al rango típico de
+$\mathcal{J} \approx 0.3$--$1.2$.
+
+\subsection{Evolución Diferencial}\label{subsec:de}
+
+La Evolución Diferencial \cite{Storn1997} genera candidatos mediante
+mutación vectorial y recombinación binomial sobre una población de tamaño
+$|\mathcal{P}|$. En cada generación, para cada individuo $\mathbf{x}_i$:
+
+\begin{enumerate}[leftmargin=2em, itemsep=4pt]
+  \item Mutación (\texttt{best/1/bin}):
+    $\mathbf{v}_i = \mathbf{x}_{\text{best}} + F(\mathbf{x}_{r_1} - \mathbf{x}_{r_2})$,
+    con $F \in [0.5, 1.0]$ adaptativo.
+  \item Recombinación:
+    $u_{i,k} = v_{i,k}$ si $\mathcal{U}(0,1) \leq CR$ o $k = k_{\text{rand}}$;
+    $x_{i,k}$ en caso contrario, con $CR = 0.7$.
+  \item Selección: $\mathbf{x}_i \leftarrow \mathbf{u}_i$ si
+    $\mathcal{J}(\mathbf{u}_i) < \mathcal{J}(\mathbf{x}_i)$.
+\end{enumerate}
+
+La población inicial se siembra con los protocolos de referencia (C28, ID7,
+ID14, ID21) para acelerar la convergencia inicial.
+
+\paragraph{Configuración:} $|\mathcal{P}| = 5N = 150$, $\text{maxiter} = 50$,
+$CR = 0.7$, estrategia \texttt{best1bin}.
+
+\subsection{Optimización por Enjambre de Partículas}\label{subsec:pso}
+
+El PSO \cite{Kennedy1995} mantiene $S$ partículas con posiciones $\mathbf{x}_i$
+y velocidades $\mathbf{v}_i$, actualizadas en cada iteración según:
+\begin{align}
+  \mathbf{v}_i &\leftarrow w\,\mathbf{v}_i
+    + c_1\,\mathbf{r}_1 \odot (\mathbf{p}_i - \mathbf{x}_i)
+    + c_2\,\mathbf{r}_2 \odot (\mathbf{g} - \mathbf{x}_i), \\
+  \mathbf{x}_i &\leftarrow \mathbf{x}_i + \mathbf{v}_i,
+\end{align}
+donde $\mathbf{p}_i$ es el mejor personal de la partícula y $\mathbf{g}$ el
+mejor global. Las velocidades se limitan a $v_{\max} = 0.2(\text{ub}-\text{lb})$.
+La implementación usa \texttt{pymoo} \cite{Blank2020}.
+
+\paragraph{Configuración:} $S = 30$, $\text{maxiter} = 100$,
+$w = 0.9$ (adaptativo), $c_1 = c_2 = 2.0$.
+
+\subsection{Recocido Simulado}\label{subsec:sa}
+
+El Recocido Simulado \cite{Kirkpatrick1983} acepta soluciones peores con
+probabilidad decreciente según un programa de temperatura. Se emplea la
+variante de doble recocido \cite{Tsallis1996}, implementada en
+\texttt{scipy.optimize.dual\_annealing}, que combina la visita generalizada
+de Tsallis con un criterio de aceptación modificado. La temperatura de visita
+desciende según:
+\[
+  T_{\text{vis}}^{(k)} = T_0 \cdot \frac{2^{q_v-1}-1}{(1+k)^{q_v-1}-1},
+  \quad q_v = 2.62.
+\]
+La temperatura inicial $T_0 = 5230$ se determinó para aceptar el 80\% de
+movimientos adversos en la fase inicial.
+
+\paragraph{Configuración:} $\text{maxiter} = 300$, $T_0 = 5230$,
+$q_v = 2.62$, $q_a = -5.0$, búsqueda local desactivada.
+
+\subsection{Protocolo de comparación y análisis estadístico}
+\label{subsec:protocolo_exp}
+
+Para comparar los métodos con validez estadística se adopta el siguiente
+protocolo. Antes de la
+optimización se evalúan los protocolos de referencia (C28, ID14, ID21) como
+línea base. El protocolo óptimo del mejor método se valida finalmente sobre
+los 500~pacientes completos, reportando la discrepancia relativa:
+\[
+  \delta =
+  \frac{|\mathcal{J}_{\text{full}} - \mathcal{J}_{\text{sub}}|}
+       {\mathcal{J}_{\text{sub}}}
+  \times 100\%.
+\]
+
+La comparación estadística usa pruebas no paramétricas. Se aplica la prueba global de Kruskal-Wallis \cite{Kruskal1952};
+si $p < 0.05$, se realizan comparaciones por pares con Mann-Whitney~U
+\cite{Mann1947} y corrección de Bonferroni ($\binom{3}{2} = 3$ comparaciones).
+Los intervalos de confianza al 95\% para la media de $J^*$ se estiman por
+bootstrap no paramétrico con $B = 10{,}000$ remuestras \cite{Efron1979}.
+

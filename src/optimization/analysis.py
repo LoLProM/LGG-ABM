@@ -282,42 +282,105 @@ def plot_boxplot_comparison(
     title: str = "Distribucion de J* por metodo",
 ) -> None:
     """
-    Boxplot of J* distributions across optimization methods.
-
-    Optionally overlays horizontal lines for reference protocol values.
+    One subplot per method: boxplot + jittered individual points + bootstrap CI
+    + horizontal reference lines. Shared y-axis to allow direct comparison.
     """
-    fig, ax = plt.subplots(figsize=(8, 6))
-
     method_names = list(results.keys())
-    data = [np.array([r.J_optimal for r in runs]) for runs in results.values()]
-    labels = [m.upper() for m in method_names]
-    colors = [_color_for(m) for m in method_names]
+    n_methods = len(method_names)
 
-    bp = ax.boxplot(
-        data, labels=labels, patch_artist=True,
-        medianprops=dict(color="black", linewidth=1.5),
-        whiskerprops=dict(linewidth=1),
-        capprops=dict(linewidth=1),
+    fig, axes = plt.subplots(
+        1, n_methods,
+        figsize=(4.5 * n_methods, 6),
+        sharey=True,
     )
-    for patch, color in zip(bp["boxes"], colors):
-        patch.set_facecolor(color)
-        patch.set_alpha(0.6)
+    if n_methods == 1:
+        axes = [axes]
 
-    # Overlay reference protocol lines
-    if ref_results:
-        ref_colors = {"C28_6cyc": "#9E9E9E", "ID7": "#BDBDBD",
-                       "ID14": "#E0E0E0", "ID21": "#F5F5F5", "ID28": "#EEEEEE"}
-        for ref_name, ref_J in ref_results.items():
-            ax.axhline(ref_J, color=ref_colors.get(ref_name, "#BDBDBD"),
-                       linestyle="--", alpha=0.7, linewidth=1,
-                       label=f"{ref_name}: {ref_J:.4f}")
+    # Pre-compute global y limits — exclude C28 to avoid axis compression
+    all_J = [r.J_optimal for runs in results.values() for r in runs]
+    ref_relevant = {k: v for k, v in (ref_results or {}).items() if k != 'C28_6cyc'}
+    if ref_relevant:
+        all_J += list(ref_relevant.values())
+    y_min = min(all_J) * 0.97
+    y_max = max(all_J) * 1.04
 
-    ax.set_ylabel(r"$J^* = \overline{v_T}(T)$", fontsize=11)
-    ax.set_title(title, fontsize=12)
-    if ref_results:
-        ax.legend(fontsize=8, loc="upper right")
-    ax.grid(axis="y", alpha=0.3)
-    ax.spines[["top", "right"]].set_visible(False)
+    rng = np.random.default_rng(42)
+
+    for ax, method in zip(axes, method_names):
+        data = np.array([r.J_optimal for r in results[method]])
+        color = _color_for(method)
+
+        # Boxplot
+        bp = ax.boxplot(
+            [data],
+            positions=[0],
+            widths=0.4,
+            patch_artist=True,
+            medianprops=dict(color="black", linewidth=2),
+            whiskerprops=dict(linewidth=1.2, color="#555"),
+            capprops=dict(linewidth=1.2, color="#555"),
+            flierprops=dict(marker=""),
+            showfliers=False,
+        )
+        bp["boxes"][0].set_facecolor(color)
+        bp["boxes"][0].set_alpha(0.55)
+
+        # Jittered individual points
+        jitter = rng.uniform(-0.08, 0.08, size=len(data))
+        ax.scatter(jitter, data, color=color, edgecolors="black",
+                   linewidths=0.6, s=55, zorder=5, alpha=0.9)
+
+        # Bootstrap 95% CI for the mean
+        boots = np.array([
+            rng.choice(data, size=len(data), replace=True).mean()
+            for _ in range(10_000)
+        ])
+        ci_lo, ci_hi = np.percentile(boots, [2.5, 97.5])
+        ax.errorbar(0, data.mean(), yerr=[[data.mean() - ci_lo],
+                                           [ci_hi - data.mean()]],
+                    fmt="D", color="black", capsize=5, capthick=1.5,
+                    markersize=6, zorder=6, label=f"Media ± IC95%")
+
+        # Reference protocol lines (skip C28 – out of range, shown as text)
+        if ref_results:
+            ref_palette = {
+                'ID14': ("#E65100", "ID14"),
+                'ID21': ("#F57F17", "ID21"),
+                'ID7':  ("#9E9E9E", "ID7"),
+                'ID28': ("#BDBDBD", "ID28"),
+            }
+            for ref_key, ref_J in ref_results.items():
+                if ref_key == 'C28_6cyc':
+                    # Annotate outside y range instead of drawing a line
+                    ax.text(0, y_max * 0.995,
+                            f"C28: {ref_J:.4f} ↑ (fuera de escala)",
+                            ha='center', va='top', fontsize=7,
+                            color='#B71C1C', style='italic')
+                    continue
+                col, lbl = ref_palette.get(ref_key, ("#9E9E9E", ref_key))
+                ax.axhline(ref_J, color=col, linestyle="--",
+                           linewidth=1.2, alpha=0.75, label=f"{lbl}: {ref_J:.4f}")
+
+        # Annotations: best & median
+        ax.text(0.52, data.min(), f"min={data.min():.4f}",
+                transform=ax.get_yaxis_transform(), va="bottom",
+                fontsize=7.5, color="#333")
+        ax.text(0.52, np.median(data), f"med={np.median(data):.4f}",
+                transform=ax.get_yaxis_transform(), va="bottom",
+                fontsize=7.5, color="#333")
+
+        ax.set_xlim(-0.6, 0.6)
+        ax.set_ylim(y_min, y_max)
+        ax.set_xticks([])
+        ax.set_title(method.upper(), fontsize=13, fontweight="bold", color=color)
+        ax.grid(axis="y", alpha=0.3)
+        ax.spines[["top", "right", "bottom"]].set_visible(False)
+
+        if ax is axes[0]:
+            ax.set_ylabel(r"$J^* = \overline{v_T}(730\,\text{d})$", fontsize=11)
+            ax.legend(fontsize=7, loc="upper right", framealpha=0.8)
+
+    fig.suptitle(title, fontsize=13, y=1.01)
     plt.tight_layout()
     _save_or_show(fig, save_path)
 

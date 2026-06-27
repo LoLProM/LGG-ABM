@@ -1,0 +1,66 @@
+\begin{abstract}
+{\small
+Se desarrolló un modelo matemático-inmunológico para simular la dinámica de los
+gliomas de bajo grado (LGG) bajo tratamiento con temozolomida (TMZ) y optimizar
+el esquema de dosificación. El modelo extiende el sistema de cinco subpoblaciones
+tumorales de Delobel et al.\ (2023) con un módulo inmune de dos variables
+linfocitos CD8$^+$ citotóxicos y macrófagos, mediante ocho
+ecuaciones diferenciales ordinarias que incorporan saturación de
+Michaelis-Menten en el \textit{killing} inmune, inmunosupresión tumoral activa
+y expansión clonal dependiente del volumen tumoral. A partir de este núcleo, se implementó un simulador basado
+en agentes que generó una cohorte de 500 pacientes virtuales mediante muestreo
+por hipercubo latino sobre 15 parámetros biológicos. El análisis de sensibilidad
+identificó la tasa de proliferación de las células resistentes ($\rho_2$) como
+el principal determinante de la respuesta al tratamiento, explicando
+aproximadamente el 60\,\% de la variabilidad de la razón de respuesta en la
+cohorte. Se formuló un problema de optimización no lineal sobre los tiempos de
+administración de TMZ, resuelto con tres algoritmos metaheurísticos: evolución
+diferencial, enjambre de partículas y recocido simulado. Los resultados mostraron que la transición desde
+el protocolo estándar C28 hacia esquemas con períodos de descanso superiores a
+diez días produce la mayor parte del beneficio terapéutico, con reducciones del
+volumen tumoral de entre el 67\,\% y el 70\,\%. El protocolo ID21 captura el
+96\,\% del beneficio máximo alcanzable, mientras que el recocido simulado obtuvo
+el mejor desempeño ($\mathcal{J}^* = 0.299$), con el 100\,\% de pacientes
+libres de progresión al horizonte de 730 días. Estos resultados validan
+computacionalmente la superioridad de los protocolos con intervalos de
+dosificación superiores a la ventana de reversión de células persistentes y
+sugieren que la personalización del esquema aporta valor diferencial
+principalmente en el subgrupo de pacientes no respondedores.
+
+\vspace{1em}
+\noindent\textit{Palabras clave:} glioma de bajo grado, temozolomida, modelo matemático-inmunológico, optimización de la dosificación, metaheurísticas, paciente virtual, análisis de sensibilidad.
+}
+\end{abstract}
+
+\begin{enabstract}
+{\small
+A mathematical-immunological model was developed to simulate the dynamics of
+low-grade glioma (LGG) under temozolomide (TMZ) treatment and to optimize the
+dosing schedule. The model extends the five-compartment tumoral subpopulation
+system of Delobel et al.\ (2023) with a two-variable immune module
+cytotoxic CD8$^+$ lymphocytes and macrophages through eight
+ordinary differential equations incorporating Michaelis-Menten saturation in
+immune killing, active tumor-mediated immunosuppression, and tumor
+volume-dependent clonal expansion. Based on this core, an
+agent-based simulator was implemented, generating a cohort of 500 virtual
+patients via Latin Hypercube Sampling over 15 biological parameters. Global
+sensitivity analysis identified the proliferation rate of resistant cells
+($\rho_2$) as the primary determinant of treatment response, accounting for
+approximately 60\,\% of the variability in the response ratio across the
+cohort. A nonlinear optimization problem was formulated over the TMZ
+administration times and solved with three metaheuristic algorithms: differential
+evolution, particle swarm optimization and simulated annealing. Results showed that the transition from the standard C28
+protocol to schemes with rest periods exceeding ten days produces the largest
+share of therapeutic benefit, with tumor volume reductions of 67--70\,\%. The
+ID21 protocol captures 96\,\% of the maximum achievable benefit in the
+continuous dosing space, while simulated annealing achieved the best overall
+performance ($\mathcal{J}^* = 0.299$), with 100\,\% of patients free from
+progression at the 730-day horizon. These results provide computational
+validation of the superiority of protocols with dosing intervals exceeding the
+persistent-cell reversion window, and suggest that schedule personalization
+yields differential value primarily in the subgroup of non-responding patients.
+
+\vspace{1em}
+\noindent\textit{Keywords:} low-grade glioma, temozolomide, mathematical-immunological model, dosing optimization, metaheuristics, virtual patient, sensitivity analysis.
+}
+\end{enabstract}

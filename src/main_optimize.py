@@ -155,10 +155,17 @@ def main() -> None:
     tier_method_configs = {}
     if args.tier:
         tier = TIERS[args.tier]
+        # Detect which args were explicitly provided on the command line
+        # so tier defaults don't override explicit user values
+        explicit_args = {
+            arg.lstrip("-").replace("-", "_")
+            for arg in sys.argv[1:]
+            if arg.startswith("--")
+        }
         for k, v in tier.items():
             if k == "method_configs":
                 tier_method_configs = v
-            else:
+            elif k not in explicit_args:
                 setattr(args, k, v)
 
     # Determine which methods to run
@@ -262,7 +269,7 @@ def main() -> None:
             method_configs=tier_method_configs if tier_method_configs else None,
             base_seed=config.seed,
         )
-        all_results = runner.run_all()
+        all_results = runner.run_all(output_dir=config.output_dir)
 
         # ── Generate multi-method report ───────────────────────────────
         print("\n[4] Generando reporte multi-metodo...")

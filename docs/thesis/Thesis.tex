@@ -1,0 +1,154 @@
+\documentclass[11pt,oneside]{uhthesis}
+%\documentclass[11pt,oneside]{report}
+\usepackage{subfigure}
+\usepackage[linesnumbered,lined,titlenumbered,ruled,algochapter,spanish,onelanguage]{algorithm2e}
+
+
+\usepackage{substr}
+\usepackage{bbm}
+\usepackage{lipsum}
+%\usepackage{easyReview}
+
+\usepackage{amsmath}
+\usepackage{theorem}
+\usepackage{amssymb}
+\usepackage{amsbsy}
+%\usepackage{mathpazo}
+
+
+\usepackage{float}
+\usepackage{braket}
+\usepackage{empheq}
+\usepackage[htt]{hyphenat}
+\setlength {\marginparwidth }{3cm}
+
+
+\usepackage[spanish]{babel}
+\usepackage{graphicx}
+
+\usepackage{listings}
+\usepackage{color}
+\usepackage{booktabs}\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}       % ← nuevo: tablas adaptables al ancho de página
+
+% ── Colores del modelo ────────────────────────────────────────────────────────
+\definecolor{azul}{RGB}{31,78,121}
+\definecolor{azulclaro}{RGB}{214,228,240}
+\definecolor{verde}{RGB}{27,94,32}
+\definecolor{verdeclaro}{RGB}{232,245,233}
+\definecolor{rojo}{RGB}{183,28,28}
+\definecolor{rojoclaro}{RGB}{255,235,238}
+\definecolor{naranja}{RGB}{230,162,0}
+\definecolor{naranjabg}{RGB}{255,243,224}
+\definecolor{correccion}{RGB}{26,35,126}
+
+% ── Paquetes nuevos ───────────────────────────────────────────────────────────
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{enumitem}
+\usepackage{mathtools}
+
+% ── Cajas tcolorbox del modelo ODE ───────────────────────────────────────────
+\newtcolorbox{okbox}{%
+  colback=verdeclaro, colframe=verde, boxrule=0.8pt,
+  arc=4pt, left=8pt, right=8pt, top=5pt, bottom=5pt,
+  breakable}
+
+% ── Macros del modelo ODE LGG-TMZ ────────────────────────────────────────────
+\newcommand{\vS}{v_{S}}
+\newcommand{\vD}{v_{D}}
+\newcommand{\vPI}{v_{PI}}
+\newcommand{\vP}{v_{P}}
+\newcommand{\vR}{v_{R}}
+\newcommand{\vT}{v_{T}}
+\newcommand{\fE}{f(E)}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\btheta}{\boldsymbol{\theta}}
+\definecolor{gray}{rgb}{0.2,0,0}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+
+\lstset{language=Python,
+	aboveskip=10mm,
+	belowskip=10mm,
+	showstringspaces=false,
+	columns=flexible,
+	basicstyle={\small\ttfamily},
+	keywordstyle=\color{blue},
+	commentstyle=\color{dkgreen},
+	stringstyle=\color{mauve},
+	breaklines=true,
+	breakatwhitespace=true,
+	tabsize=3,
+	numbers=left, numberstyle=\tiny, stepnumber=1,firstnumber=1,
+	numbersep=5pt
+}
+
+\renewcommand{\tablename}{Tabla}
+\title{Propuesta de un Modelo matemático-inmunológico
+y su aplicación para optimizar el tratamiento de tumores cerebrales con temozolomida}
+\author{Mauricio Sunde Jiménez}
+\advisor{MSc. Wilfredo Morales Lezca\\Lic. Merling Sabater Ramírez}
+\degree{Licenciado en Ciencia de la Computación}
+\faculty{Facultad de Matemática y Computación}
+\date{Junio 2025}
+\logo{Graphics/uhlogo}
+
+\renewcommand{\vec}[1]{\boldsymbol{#1}}
+\newcommand{\diff}[1]{\ensuremath{\mathrm{d}#1}}
+
+% Comandos Lachi
+
+% Para poner notas con autor Lachi
+\newcommand{\lachinote}[2][noinline]{\todo[author=Lachi,backgroundcolor=cyan,linecolor=cyan,#1]{\footnotesize {#2}}}
+
+\newcommand{\correccion}[2][noinline]{\todo[backgroundcolor=pink,linecolor=pink,#1]{\scriptsize {#2}}}
+
+
+
+% Para definir teoremas, lemas, definiciones, corolarios, pruebas
+
+\newtheorem{definicion}{Definición}
+\newtheorem{lema}{Lema}
+\theoremstyle{break}
+\newtheorem{teorema}{Teorema}
+\theoremstyle{break}
+\newtheorem{corolario}{Corolario}[teorema]
+\newtheorem{prueba}{Prueba}
+%\theoremstyle{break}
+
+% Para citar teoremas, lemas, definiciones, corolarios, pruebas
+\newcommand{\reftheorem}[1]{\IfBeforeSubStringEmpty{teorema}{#1}{\textbf{Teorema~\ref{#1}}}{\IfBeforeSubStringEmpty{lema}{#1}{\textbf{Lema~\ref{#1}}}{\IfBeforeSubStringEmpty{prueba}{#1}{\textbf{Prueba~\ref{#1}}}{\IfBeforeSubStringEmpty{corolario}{#1}{\textbf{Corolario~\ref{#1}}}{\IfBeforeSubStringEmpty{definicion}{#1}{\textbf{Definición~\ref{#1}}}{{\color{red} Citado Erróneo}}}}}}}
+
+\newcommand{\reftheorempage}[1]{\IfBeforeSubStringEmpty{teorema}{#1}{\textbf{Teorema~\ref{#1}} (pág \pageref{#1})}{\IfBeforeSubStringEmpty{lema}{#1}{\textbf{Lema~\ref{#1}} (pág \pageref{#1})}{\IfBeforeSubStringEmpty{prueba}{#1}{\textbf{Prueba~\ref{#1}} (pág \pageref{#1})}{\IfBeforeSubStringEmpty{corolario}{#1}{\textbf{Corolario~\ref{#1}} (pág \pageref{#1})}{\IfBeforeSubStringEmpty{definicion}{#1}{\textbf{Definición~ \ref{#1}} (pág \pageref{#1})}{{\color{red} Citado Erróneo}}}}}}}
+
+\begin{document}
+\selectlanguage{spanish}
+
+\frontmatter
+\maketitle
+
+\include{FrontMatter/Dedication}
+\include{FrontMatter/Thanks}
+\include{FrontMatter/SupervisorOpinion}
+\include{FrontMatter/Abstract}
+\include{FrontMatter/Contents}
+
+
+\mainmatter
+
+\include{MainMatter/Introduction}
+\include{MainMatter/EstadoArte}
+\include{MainMatter/MarcoTeorico}
+\include{MainMatter/Metodologia}
+\include{MainMatter/Experimentacion}
+
+\backmatter
+\include{BackMatter/Conclusions}
+\include{BackMatter/Recommendations}
+\include{BackMatter/Bibliography}
+% \include{BackMatter/References}   % archivo inexistente; las referencias ya las genera Bibliography.tex
+% \include{BackMatter/Glossary}    % archivo inexistente (el real es Glosary.tex) y \printnomenclature requiere el paquete nomencl, deshabilitado en la clase
+
+
+\end{document}

@@ -1,0 +1,256 @@
+%===================================================================================
+% Capítulo: Introducción
+% Tesis: Modelo matemático para la dinámica tumoral de LGG bajo TMZ
+% Autor: Mauricio Sunde Jiménez
+%===================================================================================
+%
+% Paquetes requeridos en el preámbulo:
+%   \usepackage{enumitem}
+%
+% Compilar con: pdflatex → bibtex → pdflatex → pdflatex
+% Archivo de bibliografía: referencias.bib (entradas al final de este archivo)
+
+\chapter*{Introducción}\label{chapter:introduction}
+\addcontentsline{toc}{chapter}{Introducción}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Contexto histórico y social}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Los tumores cerebrales constituyen una de las enfermedades de mayor impacto en
+la salud global. Según la Organización Mundial de la Salud, se diagnostican
+anualmente más de 300{,}000 nuevos casos de tumores cerebrales primarios en el
+mundo, con una mortalidad que supera los 250{,}000 fallecimientos al año
+\cite{WHO2021cancer}.
+
+La introducción de
+la temozolomida como agente quimioterapéutico oral a finales de la década de
+1990 representó un hito significativo en el tratamiento de los gliomas, al
+demostrar capacidad de atravesar la barrera hematoencefálica y prolongar la
+supervivencia libre de progresión \cite{Stupp2005}. Sin embargo, el beneficio
+clínico a largo plazo sigue siendo limitado: prácticamente todos los pacientes
+que reciben temozolomida (TMZ) desarrollan eventualmente resistencia al fármaco, lo que
+conduce inevitablemente a la progresión tumoral.
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Antecedentes del problema científico}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Los tumores cerebrales representan uno de los desafíos más complejos en la
+oncología moderna debido a su comportamiento invasivo, su heterogeneidad celular
+y las limitadas terapias disponibles. Entre ellos, los gliomas constituyen el
+tipo más frecuente de tumor primario del sistema nervioso central. En particular,
+el \textit{glioma de bajo grado} (LGG) se caracteriza por un crecimiento
+relativamente lento, pero con una marcada capacidad de infiltración en el tejido
+cerebral circundante, lo que dificulta su eliminación completa mediante cirugía.
+
+El tratamiento estándar para los gliomas suele combinar cirugía, radioterapia y
+quimioterapia. Entre los agentes quimioterapéuticos más utilizados se encuentra
+la TMZ \cite{Stupp2005}, un agente alquilante capaz de inducir
+daño en el ADN de las células tumorales. Sin embargo, a pesar de la eficacia
+inicial de este tratamiento, muchos tumores desarrollan mecanismos de adaptación
+que conducen a la persistencia celular y eventualmente a la aparición de
+resistencia terapéutica. Este fenómeno constituye uno de los principales
+obstáculos para lograr un control efectivo de la enfermedad a largo plazo.
+
+En los últimos años, se ha reconocido que la heterogeneidad tumoral desempeña
+un papel fundamental en la evolución del cáncer y en la respuesta al tratamiento
+\cite{Marusyk2012, Burrell2013}. Las poblaciones celulares dentro de un mismo
+tumor pueden presentar distintos fenotipos funcionales, incluyendo células
+sensibles al tratamiento, células persistentes con capacidad de sobrevivir bajo
+presión farmacológica, y células resistentes capaces de proliferar incluso en
+presencia del fármaco. Asimismo, el microambiente tumoral y la respuesta del
+sistema inmunitario influyen significativamente en la dinámica del crecimiento
+tumoral y en la eficacia de las terapias.
+
+El modelo de referencia directo de esta tesis es el propuesto por Delobel et al.\
+\cite{Delobel2023}, quienes desarrollaron un sistema de EDO calibrado con datos
+longitudinales de resonancia magnética de siete pacientes con LGG grado~II, y
+demostraron que los protocolos con períodos de descanso superiores a diez días
+que permiten la reversión de células persistentes al estado sensible producen
+mejores resultados simulados que el protocolo estándar. Sin embargo, ese modelo
+trata al tumor como un sistema aislado, sin incorporar la dinámica del sistema
+inmune. Esta omisión es biológicamente significativa: la TMZ ejerce un efecto
+inmunosupresor sistémico documentado por Belcaid et al.\ \cite{Belcaid2016} y
+Diefenbach et al.\ \cite{Diefenbach2023}, y los gliomas se caracterizan por
+suprimir activamente la respuesta inmune mediante TGF-$\beta$, IL-10 y
+PD-L1 \cite{VanTeeva2020}. Los marcos del modelo tumor-inmune establecidos por
+Kirschner y Panetta \cite{Kirschner1998} y extendidos por Robertson-Tessi et al.\
+\cite{Robertson2012} proveen los fundamentos para subsanar esta limitación.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Presentación de la problemática}
+% ─────────────────────────────────────────────────────────────────────────────
+
+En este contexto, se propone el desarrollo de un modelo
+matemático extendido que describe la dinámica de diferentes subpoblaciones de
+células tumorales bajo tratamiento con temozolomida, incorporando además la
+respuesta inmune local. El modelo se basa en un sistema de ecuaciones
+diferenciales que representan las transiciones entre estados celulares
+sensibles, persistentes y resistentes, así como las interacciones con células
+inmunes y la dinámica del fármaco. A partir de este marco, se realizan
+simulaciones computacionales con el objetivo de analizar cómo la interacción
+entre quimioterapia, heterogeneidad tumoral y respuesta inmune puede influir
+en la aparición de resistencia y en la eficacia terapéutica.
+
+El problema científico que motiva esta tesis puede enunciarse en los
+siguientes términos: los modelos matemáticos existentes para la dinámica de LGG
+bajo TMZ no incorporan la interacción de la heterogeneidad tumoral con el sistema inmune, lo que limita su
+capacidad predictiva y su utilidad para el diseño de estrategias terapéuticas.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Actualidad, novedad científica e importancia teórica y práctica}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La novedad científica de esta tesis reside en dos contribuciones
+originales respecto al estado del arte:
+
+\begin{enumerate}
+
+  \item Extensión inmunológica del modelo ODE: Se incorporan dos
+    nuevas variables de estado: linfocitos CD8$^+$ citotóxicos $I(t)$ y
+    macrófagos $M(t)$ introducen mecanismos biológicos ausentes en el modelo base: saturación
+    Michaelis-Menten en el killing inmune \cite{Robertson2012}, inmunosupresión
+    mediada por el tumor \cite{Belcaid2016}, robustez estructural de la
+    supresión por TMZ, degradación basal de células persistentes intermedias
+    \cite{Rabe2020} y expansión clonal de CD8$^+$ \cite{Kirschner1998}.
+
+  \item Optimización con restricción de seguridad inmunológica:
+    Se formula un problema de optimización no lineal sobre los tiempos de
+    administración de TMZ que incorpora explícitamente la restricción
+    $I(t) \geq I_{\min}$, ausente en la literatura previa de modelos ODE para
+    LGG, conectando el diseño del protocolo terapéutico con la dinámica inmune
+    del paciente.
+
+\end{enumerate}
+
+La importancia teórica radica en la construcción de un marco formal
+que unifica la farmacología cuantitativa, la onco-inmunología computacional y
+la optimización no lineal en un sistema matemáticamente consistente. La
+importancia práctica consiste en proporcionar una herramienta
+computacional que permita evaluar, bajo incertidumbre paramétrica representativa
+de la diversidad clínica, el rendimiento de distintos protocolos de dosificación
+antes de su implementación en ensayos clínicos.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Diseño teórico de la investigación}
+% ─────────────────────────────────────────────────────────────────────────────
+
+
+Los modelos matemáticos existentes para la dinámica estos gliomas
+bajo tratamiento con temozolomida no integran la respuesta inmune local, lo que
+limita su capacidad para predecir el efecto inmunosupresor del fármaco y para
+identificar esquemas de dosificación que optimicen simultáneamente la reducción
+tumoral y la preservación de la función inmune del paciente.
+
+\subsection*{Objeto de estudio}
+
+La dinámica de las subpoblaciones de células tumorales en gliomas de bajo grado
+sensibles, persistentes, y resistentes
+bajo tratamiento con temozolomida, en interacción con el sistema inmune local
+constituido por linfocitos CD8$^+$ citotóxicos y macrófagos.
+
+\subsection*{Campo de acción}
+
+El modelado matemático computacional de sistemas biológicos complejos mediante
+ecuaciones diferenciales ordinarias, la simulación basada en agentes y la optimización de tratamientos
+oncológicos.
+
+\subsection*{Objetivos}
+
+
+\medskip
+Desarrollar, implementar y analizar un modelo matemático extendido basado en
+ecuaciones diferenciales ordinarias que describa la dinámica tumoral de gliomas
+de bajo grado bajo tratamiento con temozolomida, incorporando la respuesta
+inmune local, y utilizarlo para identificar esquemas de dosificación que
+minimicen el volumen tumoral mientras preservan la función inmune por encima
+de un umbral de seguridad clínico.
+
+\medskip
+\noindent Objetivos específicos:
+
+\begin{enumerate}
+
+  \item Extender el modelo ODE de Delobel et al.\ \cite{Delobel2023} mediante
+    la incorporación de un módulo inmunológico que capture la dinámica de los
+    linfocitos CD8$^+$ y los macrófagos/microglía, resolviendo las
+    inconsistencias dimensionales y numéricas del modelo original.
+
+  \item Diseñar e implementar un modelo basado en agentes donde cada agente representa un paciente virtual caracterizado por un vector de parámetros biológicos. Utilizar Latin Hypercube Sampling sobre los rangos de Delobel et al. (2023) para generar cohortes de N=500 pacientes virtuales y cuantificar la heterogeneidad interpaciente en la respuesta al TMZ.
+
+  \item Aplicar análisis de sensibilidad (índices de Sobol), clustering de fenotipos (k-means) y curvas de Kaplan-Meier virtuales para identificar los subgrupos de pacientes que determinan la respuesta al tratamiento y los parámetros biológicos
+
+
+  \item Formular y resolver un problema de optimización no lineal sobre los
+    tiempos de administración de TMZ con restricción de seguridad inmunológica, minimizando la carga tumoral final sujeto a restricciones de toxicidad acumulada, comparando los esquemas óptimos entre fenotipos para evaluar la necesidad de personalización
+
+  \item Comparar el desempeño del esquema óptimo encontrado contra los
+    protocolos de referencia C28, ID7, ID14, ID21  \cite{Delobel2023}
+    mediante métricas de volumen tumoral final, tiempo libre de progresión
+    y nivel mínimo de linfocitos alcanzado durante el tratamiento.
+
+\end{enumerate}
+
+\subsection*{Hipótesis científica}
+
+Si se incorpora la dinámica del sistema inmune en el modelo matemático de LGG
+bajo TMZ incluyendo el efecto inmunosupresor del fármaco y la inmunosupresión
+mediada por el tumor entonces es posible identificar esquemas de dosificación
+con períodos de descanso superiores a $1/\beta \approx 10$ días que, al permitir
+la reversión de células persistentes y la recuperación de la función inmune,
+produzcan una reducción del volumen tumoral promedio superior a la del protocolo
+estándar C28 \cite{Delobel2023}, manteniendo simultáneamente los niveles de
+linfocitos por encima del umbral de seguridad $I_{\min} = 0.01$ durante todo
+el horizonte de tratamiento.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Estructuración del trabajo}
+% ─────────────────────────────────────────────────────────────────────────────
+
+La organización por capítulos es la siguiente:
+
+\begin{itemize}
+
+  \item Capítulo 1 — Estado del Arte: sintetiza los principales avances
+    en modelado matemático de LGG, heterogeneidad tumoral y resistencia a TMZ,
+    modelos de interacción tumor-inmune, simuladores basados en agentes y autómatas celulares, machine learning, y enfoques de optimización de
+    tratamientos oncológicos. Se identifican las limitaciones que motivan las
+    contribuciones de esta tesis.
+
+  \item Capítulo 2 — Marco Teórico: presenta los fundamentos biológicos
+    de los LGG, el mecanismo de acción de la TMZ, el microambiente tumoral y el
+    problema de la resistencia adquirida. La parte matemática introduce los
+    sistemas de EDO por compartimentos, la generación
+    de pacientes virtuales, el uso de un modelo basado en agentes a escala poblacional y los fundamentos de la optimización no lineal en
+    tratamientos médicos.
+
+  \item Capítulo 3 — Metodología: detalla la construcción del modelo
+    ODE extendido, la implementación computacional del simulador, la generación
+    de la cohorte de pacientes virtuales y la formulación completa del problema
+    de optimización con restricción de seguridad inmunológica.
+
+  \item Capítulo 4 — Diseño Experimental: describe la configuración específica de todos 
+  los experimentos computacionales realizados: la estrategia de subcohorte representativa y su validación estadística,la 
+configuración de los algoritmos de optimización, el protocolo de comparación entre
+métodos y las métricas clínicas de evaluación final.
+
+  \item Capítulo 5 — Resultados y Discusión: recoge los hallazgos más
+    significativos, discute las limitaciones del modelo y propone líneas
+    prioritarias para investigaciones futuras, incluyendo la extensión espacial
+    mediante modelos basados en agentes y la validación con datos clínicos
+    longitudinales.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Uso de la Inteligencia Artificial en el trabajo}
+% ─────────────────────────────────────────────────────────────────────────────
+
+
+Durante el desarrollo de este trabajo se emplearon herramientas de Inteligencia Artificial Generativa
+como apoyo en tareas puntuales, siempre bajo la supervisión y revisión de su autor. Su utilización respondió a un propósito 
+ de asistencia y no de sustitución del trabajo intelectual propio.
+En lo referente al documento escrito, estas herramientas se utilizaron como apoyo en la mejora de la redacción
+ y la claridad expositiva, la corrección ortográfica y gramatical, la reorganización de párrafos para favorecer 
+ la coherencia y la sugerencia de formas alternativas de expresar ideas previamente elaboradas por el autor. En 
+ ningún caso se emplearon para generar contenido original de carácter científico, resultados o conclusiones, los
+  cuales derivan del trabajo de investigación realizado.
+\end{itemize}
